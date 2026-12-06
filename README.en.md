@@ -1,5 +1,7 @@
 # My Java Coding Agent – Three Implementations
 
+> **Online book (English):** [https://augmentia-de.github.io/java-agent-harness-book/en/index.html](https://augmentia-de.github.io/java-agent-harness-book/en/index.html)
+
 [Deutsch](README.md) | **English**
 
 This repository contains the three variants of the agent harness described in
@@ -119,12 +121,12 @@ shown in `demo-ollama.env`.
 The book itself is available in two languages:
 
 - German: [de/index.html](de/index.html)
-- English: [en/index.html](en/index.html)
+- English: [en/index.html](en/index.html) – **default**
 
-Both language trees contain `book/` (chapters) and `Beispiele/` (examples).
-Every book page has a `Deutsch | English` switch at the top. The English edition
-is a machine-assisted translation; code blocks are unchanged and technical
-identifiers are preserved.
+The English edition is loaded by default; the German edition remains available
+under `de/`. Both language trees contain `book/` (chapters) and `Beispiele/`
+(examples). The English edition is a machine-assisted translation; code blocks
+are unchanged and technical identifiers are preserved.
 
 ## Shared Features
 

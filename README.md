@@ -1,5 +1,7 @@
 # Mein Java Coding Agent – drei Implementierungen
 
+> **Online-Buch (Englisch):** [https://augmentia-de.github.io/java-agent-harness-book/en/index.html](https://augmentia-de.github.io/java-agent-harness-book/en/index.html)
+
 **Deutsch** | [English](README.en.md)
 
 Dieses Repository enthält die drei Varianten des im Buch beschriebenen
@@ -120,12 +122,13 @@ stehen in `demo-ollama.env` als Beispiel.
 Das Buch selbst liegt zweisprachig vor:
 
 - Deutsch: [de/index.html](de/index.html)
-- Englisch: [en/index.html](en/index.html)
+- Englisch: [en/index.html](en/index.html) – **Standard**
 
-Beide Sprachbäume enthalten `book/` (Kapitel) und `Beispiele/`.
-Jede Buchseite hat oben einen `Deutsch | English`-Schalter. Die englische
-Ausgabe ist eine maschinell unterstützte Übersetzung; Code-Blöcke bleiben
-unverändert, technische Bezeichner werden beibehalten.
+Die englische Ausgabe wird standardmäßig geladen; die deutsche Ausgabe bleibt
+unter `de/` erreichbar. Beide Sprachbäume enthalten `book/` (Kapitel) und
+`Beispiele/`. Die englische Ausgabe ist eine maschinell unterstützte
+Übersetzung; Code-Blöcke bleiben unverändert, technische Bezeichner werden
+beibehalten.
 
 ## Gemeinsamer Funktionsumfang
 
