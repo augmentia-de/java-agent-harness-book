@@ -192,19 +192,30 @@ CSS
 <li>[ ] PermissionGate implemented (PLAN/DEFAULT/YOLO)</li>
 <li>[ ] isReadOnly correct (search_replace = Write)</li>
 <li>[ ] <code>mvn test</code> green</li>
+<li>[ ] prompt extension from chapter 12 applied (non-blocking status, regression test, Playwright)</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
-<div class="highlight"><pre><span></span><code>Du bist ein Coding Agent. Implementiere Kapitel 12A (Permission Gate, LangChain4j-Variante).
+<div class="highlight"><pre><span></span><code>You are a coding agent. Implement chapter 12A (Permission Gate, LangChain4j variant).
 
-AUFGABE:
-Identisch zu Kapitel 12. Keine bibliotheksspezifischen Änderungen.
-Optional: LangChain4j-Guardrails als zusätzliche Schicht erwähnen.
+TASK:
+Identical to chapter 12. No library-specific changes.
+Optional: mention LangChain4j guardrails as an additional layer.
 
-AKZEPTANZKRITERIEN:
-- PermissionGate implementiert
-- Tests grün
-- Code-Kommentare auf Englisch
-</code></pre></div>
+ACCEPTANCE CRITERIA:
+- PermissionGate implemented
+- tests green
+- code comments in English
+
+NOTE: This is the first prompt. Approval thread starvation is not specified
+here; apply the prompt extension from chapter 12.
+
+PROMPT EXTENSION:
+- adopt the non-blocking status getters, regression test and Playwright E2E
+  from chapter 12 unchanged.</code></pre></div>
+<h2 id="prompt-erweiterung-approval">Prompt extension: approval thread starvation</h2>
+<p>The first prompt of this variant does not contain the approval concurrency requirement. Thread starvation is adapter-independent: synchronized status getters block the HTTP workers while the chat waits for approval. Apply the <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">prompt extension from chapter 12</a> unchanged.</p>
+<p>Additionally for the LangChain4j variant: run the Playwright E2E with <code>write_file</code> and “Allow”; <code>POST /api/approvals/{id}/decide</code> must answer in &lt; 2 s and the tool must run.</p>
+
 <div class="nav-bar"><a href="Kapitel-12_Permission_Gate.html">← Chapter 12 – Permission Gate</a><a href="../index.html">Home page</a><a href="Kapitel-12B_Permission_Gate_SpringAI.html">Chapter 12B – Permission Gate (Spring AI) →</a></div>
 </div>
 </div>

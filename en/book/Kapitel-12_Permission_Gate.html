@@ -547,10 +547,14 @@ flowchart TD
 <span class="p">}</span>
 </code></pre></div>
 <p>Wiring in <code>HarnessApplication</code>:</p>
-<div class="highlight"><pre><span></span><code>PendingApprovalStore approvals = new PendingApprovalStore(Duration.ofSeconds(60));
+<div class="highlight"><pre><span></span><code>PendingApprovalStore approvals = new PendingApprovalStore(
+        Duration.ofMillis(config.approvalTimeoutMs()));
 harness.setApprovalHandler(approvals::await);
 server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
 </code></pre></div>
+<h3 id="approval-und-http-threads">Approval and HTTP threads</h3>
+<p>The agent thread blocks inside the harness while an <code>ASK</code> approval is pending. The UI status getters must <strong>not request the same monitor</strong>: otherwise the periodic <code>/api/properties</code> and <code>/api/context</code> calls occupy every HTTP worker, and <code>POST /api/approvals/{id}/decide</code> is processed only after the timeout. That makes "Allow" look as if it did not work.</p>
+<p>Therefore the status getters are not <code>synchronized</code>; scalar fields are <code>volatile</code>, and the message list is a <code>CopyOnWriteArrayList</code>. The regression test <code>ApprovalTest.statusReadsStayResponsiveWhileApprovalIsPending</code> verifies that <code>getState()</code> and <code>getMessages()</code> return immediately while an approval is waiting. The resulting <a href="#prompt-erweiterung-approval">prompt extension</a> is at the end of the chapter.</p>
 <h3 id="schritt-123-deny-by-default-mit-regeln-optional">Step 12.3 – Deny-by-default with rules (optional)</h3>
 <p>Advanced variant: Rule-based permission engine.</p>
 <div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RuleBasedPermissionGate</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="p">{</span>
@@ -691,45 +695,107 @@ server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
 <li>[ ] <code>mvn test</code> green</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
-<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 12 (Permission Gate) für das Agent-Harness-Projekt.
+<div class="highlight"><pre><span></span><code>You are a coding agent. Implement chapter 12 (Permission Gate) for the agent harness project.
 
-AUFGABE:
-1. Erstelle PermissionGate.java in core/ mit:
-   - Enum Mode { PLAN, DEFAULT, YOLO }
-   - Enum Decision { ALLOW, ASK, DENY }
-   - Interface: check(toolName, args) → Decision, allow(toolName, args) → boolean
-   - Static factory: of(Mode) → DefaultPermissionGate
+TASK:
+1. Create PermissionGate.java in core/ with:
+   - enum Mode { PLAN, DEFAULT, YOLO }
+   - enum Decision { ALLOW, ASK, DENY }
+   - interface: check(toolName, args) → Decision, allow(toolName, args) → boolean
+   - static factory: of(Mode) → DefaultPermissionGate
    - DefaultPermissionGate: PLAN=read-only, DEFAULT=ask on write, YOLO=all
 
-2. Integriere PermissionGate in MinimalHarness (vor dispatch):
-   - switch über ALLOW/DENY/ASK
-   - ASK ruft einen ApprovalHandler auf; ohne Handler fail-closed (false)
-   - Freigabe an ApprovalHash(toolName, canonicalArgsJson) binden (TOCTOU-Schutz)
+2. Integrate PermissionGate into MinimalHarness (before dispatch):
+   - switch over ALLOW/DENY/ASK
+   - ASK calls an ApprovalHandler; without a handler fail closed (false)
+   - bind approval to ApprovalHash(toolName, canonicalArgsJson) (TOCTOU protection)
 
-3. Erstelle PermissionGateTest.java mit 5 Tests:
+3. Create PermissionGateTest.java with 5 tests:
    - planModeAllowsRead
    - planModeDeniesWrite
    - defaultModeAsksOnWrite
    - yoloModeAllowsAll
    - askDecisionBlocksExecution
 
-4. Web-Approval (optional):
-   - PendingApprovalStore mit ID und Timeout
-   - POST /api/approvals/{id}/decide mit {approved, argsHash}
-   - Ask-Dialog im UI zeigt Tool + Args und sendet die Entscheidung
+4. Web approval (optional):
+   - PendingApprovalStore with ID and timeout
+   - POST /api/approvals/{id}/decide with {approved, argsHash}
+   - ask dialog in the UI shows tool + args and sends the decision
 
-AKZEPTANZKRITERIEN:
-- PermissionGate mit 3 Modi
-- DefaultPermissionGate korrekt
-- PermissionGateTest grün (5 Tests)
-- mvn test grün
+ACCEPTANCE CRITERIA:
+- PermissionGate with 3 modes
+- DefaultPermissionGate correct
+- PermissionGateTest green (5 tests)
+- mvn test green
 
-WICHTIG:
-- isReadOnly: read_* sowie exakte Namen wie list_files, search_documents, describe_table
-- search_replace ist ein Schreib-Tool und niemals read-only
+IMPORTANT:
+- isReadOnly: read_* and exact names such as list_files, search_documents, describe_table
+- search_replace is a write tool and never read-only
 - deny by default in PLAN mode
-- Code-Kommentare auf Englisch
-</code></pre></div>
+- code comments in English
+
+NOTE: This is the first prompt. Approval thread starvation is intentionally
+not specified here; see the prompt extension below.</code></pre></div>
+<h2 id="prompt-erweiterung-approval">Prompt extension: approval thread starvation</h2>
+<p><strong>The first prompt was functionally complete – and made this bug unavoidable.</strong> It asked for PermissionGate, approval hashing, PendingApprovalStore and the POST endpoint. It said nothing about the concurrency of the status endpoints, the HTTP workers, or the fact that <code>chat()</code> holds the harness monitor while waiting for approval. The obvious implementation – synchronized getters – is wrong under load.</p>
+<p>The bug only appears when three things coincide: a waiting chat holds the monitor, the UI polls <code>/api/properties</code> and <code>/api/context</code>, and the fixed HTTP thread pool is exhausted. Then <code>POST /api/approvals/{id}/decide</code> gets no worker. The user clicked “Allow”, but the decision arrived only after the timeout.</p>
+<h3 id="erster-prompt-vs-erweiterung">First prompt vs. extension</h3>
+<table>
+<thead><tr><th>Level</th><th>First prompt</th><th>Prompt extension</th></tr></thead>
+<tbody>
+<tr><td>Status endpoints</td><td>not mentioned</td><td>must answer immediately while an approval is waiting</td></tr>
+<tr><td>Concurrency</td><td>not mentioned</td><td><code>chat()</code> stays serialized; status getters do not block on the harness monitor</td></tr>
+<tr><td>Testing</td><td>unit tests for gate and hash</td><td>regression test plus Playwright E2E with a real “Allow” click</td></tr>
+</tbody>
+</table>
+<p><strong>Test evidence (Playwright):</strong> The dialog appeared, the “Allow” click sent the POST, but no response arrived. The log first showed <code>approval wait</code>, then <code>approval timeout</code>; the decision was processed much later as <code>approval decision for unknown id</code>:</p>
+<pre><code>approval wait ... timeout=60000ms
+approval timeout ... after=60001ms - failing closed
+approval decision for unknown id=... approved=true
+{"ok":false}</code></pre>
+<p><strong>The change can only be derived afterwards through testing.</strong> It is not a typo fix in the first prompt, but a new requirement discovered by the end-to-end test. The first prompt therefore remains as a historical version; the second iteration uses the following extension.</p>
+<h3 id="prompt-extension-zweiter-durchlauf">Prompt extension for the second iteration</h3>
+<div class="highlight"><pre><span></span><code>PROMPT EXTENSION (after the Playwright test, second iteration):
+
+FINDING:
+The approval dialog works, but clicking "Allow" is processed only after
+the timeout. Cause: chat() holds the harness monitor; synchronized status
+getters block all HTTP workers, so POST /api/approvals/{id}/decide gets
+no thread.
+
+TASK:
+1. Status getters (getState, getMessages, getNTurns, getCost, getTokens,
+   getLastRetries, getLastError, getConsecutiveMalformed, getSessionId,
+   getTraceId, getPermissionMode, getCwd, getTokenEstimate) must not
+   block while an approval is waiting.
+2. Scalar status fields volatile; messages as CopyOnWriteArrayList.
+3. chat()/run() stay serialized; setApprovalHandler/setEventSink/
+   setSessionId volatile.
+4. Regression test statusReadsStayResponsiveWhileApprovalIsPending:
+   - start chat, block the ApprovalHandler
+   - getState()/getMessages() return within 500 ms
+   - then approve; the tool runs and the file exists.
+5. Playwright E2E:
+   - send a write_file prompt
+   - dialog visible; click "Allow"
+   - POST /api/approvals/{id}/decide returns 200 in &lt; 2 s
+   - tool executes; log shows approval decision/approval_granted.
+
+ACCEPTANCE:
+- no 60 s timeout after Allow
+- regression test green
+- mvn verify green
+- all three variants (plain, LangChain4j, Spring AI) tested</code></pre></div>
+<h3 id="abnahmekriterien-der-erweiterung">Acceptance criteria of the extension</h3>
+<ul>
+<li>[ ] Status getters do not block while an approval is waiting.</li>
+<li>[ ] Regression test <code>statusReadsStayResponsiveWhileApprovalIsPending</code> green.</li>
+<li>[ ] Playwright: “Allow” leads to <code>approval_granted</code> in &lt; 2 s; the tool runs.</li>
+<li>[ ] No <code>approval timeout</code> after a timely click.</li>
+<li>[ ] <code>mvn verify</code> green in all three projects.</li>
+</ul>
+<p><strong>Lesson:</strong> A functionally worded prompt cannot anticipate a concurrency requirement. The first prompt is therefore not “wrong”, but incomplete. The missing requirement becomes visible through observation and testing and is added as an explicit prompt extension – not silently corrected inside the first prompt.</p>
+
 <div class="nav-bar"><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html">← Chapter 11B – Stuck detection &amp; malformed handling (Spring AI)</a><a href="../index.html">Home page</a><a href="Kapitel-12A_Permission_Gate_LangChain4j.html">Chapter 12A – Permission Gate (LangChain4j) →</a></div>
 </div>
 </div>

@@ -57,6 +57,15 @@ mvn exec:java -Dexec.mainClass=de.augmentia.harness.HarnessApplication
 - `web/` – JDK `HttpServer`-Handler, SSE, statische Dateien
 - `config/` – `application.properties` plus Umgebungsvariablen
 
+## Logging & Tracing
+
+- SQLite: `workspace/harness.db` mit `sessions`, `snapshots` und `events`
+- ASK-Freigaben warten standardmäßig 60 s (`agent.approval-timeout-ms` / `AGENT_APPROVAL_TIMEOUT`); danach fail-closed
+- Datei-Logs: `logs/harness.log`, 1 MB Rotation, maximal 10 Archive
+- `events` enthält nur Metadaten (`trace_id`, `span_id`, `turn`, `tool_name`, `duration_ms`, `status`, `error_class`)
+- Audit-Abfrage: `GET /api/events?limit=50`; die UI zeigt Session-/Trace-ID und die letzten Events
+- Keine Prompts oder Tool-Ausgaben in `events`; ein externer Tracing-Exporter ist nicht konfiguriert
+
 ## Tests
 
 `mvn verify` führt Unit- und Integrationstests aus und prüft das
@@ -77,6 +86,7 @@ JaCoCo-Line-Coverage-Gate (≥ 80 %, ohne Main-Klasse und Web-Handler).
 | `POST /api/chat` | Agent-Loop mit Tool-Calling |
 | `POST/GET /api/chat/stream` | SSE-Streaming (direkte Modellausgabe) |
 | `GET /api/context` | AGENTS.md/CLAUDE.md-Discovery |
+| `GET /api/events?limit=50` | Audit-Events (Metadaten) |
 | `GET /api/approvals` | Offene Freigaben |
 | `POST /api/approvals/{id}/decide` | Freigabe entscheiden |
 | `GET/POST /api/sessions` | Sessions speichern/laden |

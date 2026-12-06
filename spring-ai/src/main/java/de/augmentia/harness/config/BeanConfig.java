@@ -8,7 +8,6 @@ import de.augmentia.harness.core.PermissionGate;
 import de.augmentia.harness.mcp.McpClient;
 import de.augmentia.harness.model.FakeModel;
 import de.augmentia.harness.model.SpringAiModel;
-import de.augmentia.harness.session.SessionStore;
 import de.augmentia.harness.session.SqliteSessionStore;
 import de.augmentia.harness.tools.Tools;
 import de.augmentia.harness.tools.SpringAiFileSystemTools;
@@ -50,6 +49,7 @@ public class BeanConfig {
                 env.getProperty("agent.max-retries", Integer.class, 3),
                 env.getProperty("agent.retry-backoff-ms", Long.class, 1_000L),
                 env.getProperty("agent.permission-mode", "DEFAULT"),
+                env.getProperty("agent.approval-timeout-ms", Long.class, 60_000L),
                 env.getProperty("agent.db-path", "harness.db"),
                 env.getProperty("mcp.endpoint", ""),
                 env.getProperty("mcp.trust-tier", "LOCAL"));
@@ -110,15 +110,16 @@ public class BeanConfig {
 
     /** Shared approval store; the harness blocks on it for ASK decisions. */
     @Bean
-    public PendingApprovalStore pendingApprovalStore() {
-        return new PendingApprovalStore(Duration.ofSeconds(60));
+    public PendingApprovalStore pendingApprovalStore(AppConfig config) {
+        return new PendingApprovalStore(Duration.ofMillis(config.approvalTimeoutMs()));
     }
 
     /** Builds the framework-free agent loop and connects the approval handler. */
     @Bean
     public MinimalHarness minimalHarness(Model model, Tools tools, AppConfig config,
                                          PermissionGate permissionGate,
-                                         PendingApprovalStore approvals) {
+                                         PendingApprovalStore approvals,
+                                         SqliteSessionStore sessionStore) {
         MinimalHarness harness = new MinimalHarness(
                 model, tools,
                 config.maxTurns(), config.maxCost(), config.compactAtTokens(),
@@ -126,12 +127,13 @@ public class BeanConfig {
                 permissionGate);
         harness.setCwd(Path.of(config.workspace()).toAbsolutePath().normalize());
         harness.setApprovalHandler(approvals::await);
+        harness.setEventSink(sessionStore::appendEvent);
         return harness;
     }
 
     /** SQLite session store; relative paths are resolved inside the workspace. */
     @Bean
-    public SessionStore sessionStore(AppConfig config) {
+    public SqliteSessionStore sessionStore(AppConfig config) {
         Path workspace = Path.of(config.workspace()).toAbsolutePath().normalize();
         Path dbPath = Path.of(config.dbPath());
         if (!dbPath.isAbsolute()) {

@@ -90,6 +90,9 @@ public class SessionHandler implements HttpHandler {
                             now);
                 }
                 store.save(session);
+                synchronized (harness) {
+                    harness.setSessionId(session.id());
+                }
                 HttpJson.writeJson(exchange, 200, session);
                 return;
             }
@@ -102,6 +105,7 @@ public class SessionHandler implements HttpHandler {
                 }
                 synchronized (harness) {
                     harness.setMessages(session.messages());
+                    harness.setSessionId(session.id());
                 }
                 HttpJson.writeJson(exchange, 200, session);
                 return;
@@ -136,6 +140,7 @@ public class SessionHandler implements HttpHandler {
                 }
                 synchronized (harness) {
                     harness.setMessages(session.messages());
+                    harness.setSessionId(session.id());
                 }
                 HttpJson.writeJson(exchange, 200, session);
                 return;

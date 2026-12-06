@@ -18,7 +18,7 @@
 |---|---|
 | `ModelTest` | FakeModel, OpenAI parsing, error classification, SSE |
 | `ToolsTest` | Tool surface, errors, truncation |
-| `MinimalHarnessTest` | Loop, limits, retry, compaction, stuck, permission |
+| `MinimalHarnessTest` | Loop, limits, retry, compaction, stuck, permission, audit events |
 | `RetryTest` | Non-retryable errors and error-as-observation |
 | `LimitsTest` | Turns, cost, compaction |
 | `StuckTest` | Stuck detection and malformed handling |
@@ -26,10 +26,10 @@
 | `ContextDiscoveryTest` | AGENTS.md and Git-root boundary |
 | `PermissionGateTest` | PLAN/DEFAULT/YOLO |
 | `ApprovalTest` | Approval hash and pending approvals |
-| `PersistenceTest` | SQLite, snapshots, inbox |
+| `PersistenceTest` | SQLite, snapshots, inbox, audit events |
 | `McpClientTest` | JSON-RPC and trust tiers |
 | `SubAgentTest` | Own context, allowlist, parallelism |
-| `IntegrationTest` | HTTP endpoints with a real server |
+| `IntegrationTest` | HTTP endpoints incl. `/api/events` |
 | `AppConfigTest` | Properties and configuration defaults |
 
 ## Metrics

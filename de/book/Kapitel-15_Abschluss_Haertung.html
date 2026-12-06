@@ -683,6 +683,45 @@ if (path.equals("/api/mcp/status")) {
     HttpJson.writeError(exchange, 404, "Unknown MCP route: " + path);
 }</code></pre>
 <p>Ohne diese explizite Unterscheidung landet <code>/api/mcp/status</code> im selben Handler-Zweig wie <code>/api/mcp</code> und liefert die falsche Antwort.</p>
+<h2 id="logging-datenhaltung-tracing">Logging, Datenhaltung und Tracing</h2>
+<p>Logging, Persistenz und Tracing sind drei getrennte Aufgaben. Logging beschreibt Ereignisse, Persistenz speichert den Gesprächszustand, Tracing verbindet die Schritte eines Laufs über Zeit und Komponenten hinweg.</p>
+<table>
+<thead><tr><th>Begriff</th><th>Frage</th><th>Ablage</th></tr></thead>
+<tbody>
+<tr><td>Logging</td><td>Was ist wann passiert?</td><td>SLF4J-Konsole, <code>logs/harness.log</code> und Audit-Events</td></tr>
+<tr><td>Persistenz</td><td>Welche Nachrichten gehören zu einer Session?</td><td><code>sessions</code>, <code>snapshots</code></td></tr>
+<tr><td>Tracing</td><td>Welche Schritte gehören zu einem Lauf?</td><td><code>trace_id</code>, <code>span_id</code></td></tr>
+</tbody>
+</table>
+<h3 id="was-liegt-in-der-datenbank">Was liegt in der Datenbank?</h3>
+<p><strong>Datei-Logs:</strong> Logback schreibt nach <code>logs/harness.log</code>. Die Rotation erfolgt bei 1 MB, maximal 10 Archive, Gesamtcap 10 MB (<code>logback.xml</code> bzw. <code>logback-spring.xml</code>). <code>LOG_DIR</code> überschreibt das Verzeichnis; die Startskripte setzen das Projekt-Logverzeichnis.</p>
+<p><strong>Warum dauert <code>PermissionDenied</code> manchmal genau 60 Sekunden?</strong> Ein Schreib-Tool im Modus <code>DEFAULT</code> erzeugt eine <code>ASK</code>-Entscheidung. Der Agent-Thread blockiert dann in <code>PendingApprovalStore.await(...)</code>, bis die UI entscheidet. Ohne Entscheidung greift nach <code>agent.approval-timeout-ms</code> (Default <code>60000</code>) der Fail-closed-Timeout. Die Logs zeigen <code>approval wait</code>, <code>approval timeout</code> und anschließend <code>approval_denied</code>; der Tool-Aufruf erscheint mit ca. 60 s Laufzeit und <code>error=PermissionDenied</code>.</p>
+<p>Die SQLite-Datei liegt standardmäßig unter <code>workspace/harness.db</code>. Sie enthält keine Logdateien und keine vollständigen Trace-Exports, sondern drei fachliche Tabellen:</p>
+<table>
+<thead><tr><th>Tabelle</th><th>Spalten</th><th>Zweck</th></tr></thead>
+<tbody>
+<tr><td><code>sessions</code></td><td><code>id</code>, <code>title</code>, <code>messages</code>, <code>created_at</code>, <code>updated_at</code></td><td>Eine Session inklusive vollständiger Konversation als JSON.</td></tr>
+<tr><td><code>snapshots</code></td><td><code>snapshot_id</code>, <code>session_id</code>, <code>messages</code>, <code>created_at</code></td><td>Ältere Nachrichtenstände für Revert.</td></tr>
+<tr><td><code>events</code></td><td><code>event_id</code>, <code>trace_id</code>, <code>span_id</code>, <code>session_id</code>, <code>turn</code>, <code>event_type</code>, <code>tool_name</code>, <code>duration_ms</code>, <code>status</code>, <code>error_class</code>, <code>created_at</code></td><td>Metadaten-Audit für Modell-, Tool-, Retry- und Limit-Ereignisse.</td></tr>
+</tbody>
+</table>
+<p><strong>Inhalt von <code>messages</code>:</strong> System-Prompt inklusive <code>AGENTS.md</code>-Kontext, User-Nachrichten, Assistant-Antworten, Tool-Calls und Tool-Ergebnisse. Tool-Ergebnisse können Dateiinhalte, Kommandoausgaben und Fehlermeldungen enthalten und damit sensibel sein.</p>
+<p><strong>Nicht in der DB:</strong> API-Keys, Token-/Kosten-Zähler, Approval-Entscheidungen, MCP- und Sub-Agent-Läufe, HTTP-Access-Logs und vollständige Prompt-/Tool-Inhalte in <code>events</code>.</p>
+<h3 id="audit-events-und-logging">Audit-Events und Logging</h3>
+<p>Der Harness erzeugt pro Lauf eine <code>trace_id</code> und pro Operation eine kurze <code>span_id</code>. Ereignisse werden als Metadaten gespeichert; Prompts, Tool-Argumente und Tool-Ausgaben gehören nicht in das Audit-Log.</p>
+<pre><code>event=tool_call trace=8f3c... session=... turn=3 tool=read_file duration=12ms status=ok error=</code></pre>
+<p>Typische Ereignisse sind <code>run_start</code>, <code>model_call</code>, <code>tool_call</code>, <code>retry</code>, <code>compaction</code>, <code>stuck</code>, <code>malformed</code>, <code>limit</code> und <code>run_end</code>. Die UI zeigt die letzten Events über <code>GET /api/events?limit=50</code>; die Property-Leiste zeigt Session- und Trace-ID.</p>
+<h3 id="tracing">Tracing</h3>
+<p>Die aktuelle Implementierung liefert Korrelations-Tracing: <code>trace_id</code> verbindet alle Events eines Laufs, <code>span_id</code> markiert die einzelne Operation. Für verteiltes Tracing kann dieselbe ID als W3C-<code>traceparent</code> an OpenRouter und MCP weitergegeben werden. Micrometer Tracing/OpenTelemetry sind eine optionale Erweiterung; ein Exporter ist im Referenzprojekt nicht konfiguriert.</p>
+<h3 id="retention-und-redaction">Retention, Redaction und Löschen</h3>
+<p>Session-Löschen entfernt zugehörige Snapshots und Events. Für Produktion sind zusätzlich eine Retention-Policy, Log-Rotation und Redaction vor dem Schreiben nötig. Der Workspace ist keine Sicherheits-Sandbox; die SQLite-Datei ist nicht verschlüsselt.</p>
+<ul>
+<li>[ ] Events enthalten nur Metadaten, keine Prompts oder Tool-Ausgaben.</li>
+<li>[ ] Jede Session hat eine Trace-ID; jede Operation eine Span-ID.</li>
+<li>[ ] <code>GET /api/events</code> liefert die letzten Audit-Events.</li>
+<li>[ ] Löschen einer Session entfernt Snapshots und Events.</li>
+<li>[ ] Logs und Events sind auf 80 % Testabdeckung eingebunden.</li>
+</ul>
 <h2 id="abnahmekriterium-gesamt">Abnahmekriterium (Gesamt)</h2>
 <ul>
 <li>[x] Alle 13 Implementierungskapitel (03–15) implementiert und getestet</li>
@@ -692,9 +731,12 @@ if (path.equals("/api/mcp/status")) {
 <li>[x] Web-UI vollständig (Chat + Property Panel)</li>
 <li>[x] <code>mvn verify</code> ist grün</li>
 <li>[x] README dokumentiert Quick Start</li>
+<li>[x] Audit-Events, Trace-IDs und <code>GET /api/events</code> implementiert</li>
+<li>[x] Keine Prompts oder Tool-Ausgaben in <code>events</code></li>
+<li>[x] Approval-E2E-Test: „Allow“ wird in &lt; 2 s verarbeitet; Status-Getter blockieren nicht.</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
-<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 15 (Abschluss &amp; Härtung) für das Agent-Harness-Projekt.
+<div class="highlight"><pre><span></span><code>Du bist ein Coding Agent. Implementiere Kapitel 15 (Abschluss &amp; Härtung) für das Agent-Harness-Projekt.
 
 AUFGABE:
 1. Konsolidiere application.properties (alle Kapitel)
@@ -703,6 +745,16 @@ AUFGABE:
 4. Aktiviere das JaCoCo-Coverage-Gate (≥80 %; Plugin/Report aus Kapitel 03)
 5. Finalisiere Web-UI (alle Erweiterungen integriert)
 6. Erstelle README.md mit Quick Start
+7. Ergänze Logging, Audit und Tracing:
+   - Logback-Dateilog in logs/harness.log, 1 MB Rotation, 10 Archive
+   - Approval-Timeout konfigurierbar; approval_wait/timeout/denied loggen
+   - events-Tabelle in SQLite: trace_id, span_id, session_id, turn,
+     event_type, tool_name, duration_ms, status, error_class, created_at
+   - Metadata-only: keine Prompts, Tool-Argumente oder Tool-Ausgaben speichern
+   - trace_id pro Lauf, span_id pro Operation
+   - GET /api/events?limit=50
+   - Session-Löschen entfernt Snapshots und Events
+   - UI zeigt Session-/Trace-ID und die letzten Events
 
 AKZEPTANZKRITERIEN:
 - Alle 12 Kapitel implementiert
@@ -711,6 +763,8 @@ AKZEPTANZKRITERIEN:
 - JaCoCo ≥80%
 - mvn verify grün
 - Web-UI vollständig
+- Audit-Events und Trace-IDs implementiert
+- Keine sensiblen Rohdaten in events
 
 WICHTIG:
 - Docs in docs/ Verzeichnis
@@ -719,7 +773,27 @@ WICHTIG:
 - IntegrationTest: echter HttpServer auf Port 0 + java.net.http.HttpClient (kein Spring)
 - Code-Kommentare auf Englisch
 - README mit Quick Start und Architektur-Übersicht
+- Hinweis: Dies ist der erste Prompt. Der Approval-E2E-Test ist nicht
+  enthalten; er wird in der Prompt-Erweiterung unten ergänzt.
 </code></pre></div>
+<h2 id="prompt-erweiterung-approval-test">Prompt-Erweiterung: Approval-E2E-Test</h2>
+<p>Der erste Prompt für Kapitel 15 forderte Logging, Audit und Tracing, aber keinen echten Approval-Klick. Die Thread-Starvation ist deshalb kein Fehler der ersten Implementierung, sondern eine Lücke im ersten Prompt, die erst durch einen End-to-End-Test sichtbar wird.</p>
+<p>Die <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">Prompt-Erweiterung aus Kapitel 12</a> ergänzt die nicht-blockierenden Status-Getter und den Regressionstest. Kapitel 15 ergänzt den Playwright-Test: Dialog öffnen, „Allow“ klicken, POST muss in &lt; 2 s antworten, das Tool muss laufen.</p>
+<div class="highlight"><pre><span></span><code>PROMPT-ERWEITERUNG (nach Playwright-Test, zweiter Durchlauf):
+
+1. Approval-E2E-Test (Playwright):
+   - write_file-Prompt senden, Dialog öffnen, "Allow" klicken
+   - POST /api/approvals/{id}/decide antwortet in &lt; 2 s mit 200
+   - Tool läuft; Log zeigt approval decision/approval_granted
+2. Regressionstest statusReadsStayResponsiveWhileApprovalIsPending
+   (getState/getMessages liefern während der wartenden Approval).
+3. Keine 60-s-Wartezeit nach Allow.
+
+AKZEPTANZ:
+- E2E-Test grün
+- Regressionstest grün
+- mvn verify grün</code></pre></div>
+
 <div class="nav-bar"><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html">← Kapitel 14B – MCP &amp; Subagenten (Spring AI)</a><a href="../index.html">Startseite</a><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html">Kapitel 15A – Abschluss &amp; Härtung (LangChain4j) →</a></div>
 </div>
 </div>

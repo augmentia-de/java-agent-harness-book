@@ -98,3 +98,17 @@ gegen diese Wurzel aufgelöst. Die Startskripte exportieren den absoluten Pfad.
 **Konsequenzen:** Generierte Dateien landen reproduzierbar im Workspace, ohne
 den Prozess-CWD zu ändern. Der Workspace ist eine Komfort- und Ordnungsgrenze,
 keine Sicherheits-Sandbox; absolute Pfade bleiben möglich.
+
+## ADR-013: Audit-Events und Trace-IDs
+
+**Status:** Akzeptiert
+
+**Entscheidung:** Der Harness schreibt metadata-only Events (`trace_id`, `span_id`,
+`session_id`, `turn`, `event_type`, `tool_name`, `duration_ms`, `status`,
+`error_class`) in SQLite. Prompts, Tool-Argumente und Tool-Ausgaben werden nicht
+in `events` gespeichert. Eine `trace_id` korreliert einen Lauf, eine `span_id`
+eine Operation. Externe Tracing-Exporter sind optional.
+
+**Konsequenzen:** Audit und Debugging sind möglich, ohne Gesprächsinhalte zu
+duplizieren. Sessions und Snapshots enthalten weiterhin Rohinhalte und brauchen
+eigene Retention- und Redaction-Regeln.

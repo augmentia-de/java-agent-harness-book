@@ -40,5 +40,8 @@
   Pfade bleiben möglich.
 - `bash` läuft ohne Sandbox.
 - SQLite ist nicht verschlüsselt.
+- Audit-Events enthalten nur Metadaten; Sessions/Snapshots enthalten weiterhin
+  Rohinhalte und Tool-Ausgaben und sind nicht verschlüsselt.
+
 - Prompt Injection kann weiterhin zu unerwünschten, aber freigabepflichtigen
   Tool-Aufrufen führen.

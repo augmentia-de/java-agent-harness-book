@@ -547,10 +547,14 @@ flowchart TD
 <span class="p">}</span>
 </code></pre></div>
 <p>Verdrahtung in <code>HarnessApplication</code>:</p>
-<div class="highlight"><pre><span></span><code>PendingApprovalStore approvals = new PendingApprovalStore(Duration.ofSeconds(60));
+<div class="highlight"><pre><span></span><code>PendingApprovalStore approvals = new PendingApprovalStore(
+        Duration.ofMillis(config.approvalTimeoutMs()));
 harness.setApprovalHandler(approvals::await);
 server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
 </code></pre></div>
+<h3 id="approval-und-http-threads">Approval und HTTP-Threads</h3>
+<p>Der Agent-Thread blockiert während einer <code>ASK</code>-Freigabe im Harness. Die Status-Getter für das UI dürfen dabei <strong>nicht denselben Monitor</strong> anfordern: Sonst blockieren die regelmäßigen <code>/api/properties</code>- und <code>/api/context</code>-Aufrufe alle HTTP-Worker, und der <code>POST /api/approvals/{id}/decide</code> wird erst nach dem Timeout verarbeitet. Genau dann wirkt „Allow" so, als hätte es nicht funktioniert.</p>
+<p>Deshalb sind die Status-Getter nicht <code>synchronized</code>; skalare Felder sind <code>volatile</code>, und die Nachrichtenliste ist eine <code>CopyOnWriteArrayList</code>. Der Regressionstest <code>ApprovalTest.statusReadsStayResponsiveWhileApprovalIsPending</code> prüft, dass <code>getState()</code> und <code>getMessages()</code> während einer wartenden Freigabe sofort zurückkehren. Die daraus abgeleitete <a href="#prompt-erweiterung-approval">Prompt-Erweiterung</a> steht am Kapitelende.</p>
 <h3 id="schritt-123-deny-by-default-mit-regeln-optional">Schritt 12.3 – Deny-by-Default mit Regeln (optional)</h3>
 <p>Erweiterte Variante: Regel-basierte Permission-Engine.</p>
 <div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RuleBasedPermissionGate</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="p">{</span>
@@ -729,7 +733,69 @@ WICHTIG:
 - search_replace ist ein Schreib-Tool und niemals read-only
 - deny by default in PLAN mode
 - Code-Kommentare auf Englisch
-</code></pre></div>
+
+HINWEIS: Dies ist der erste Prompt. Die Approval-Thread-Starvation ist
+hier absichtlich nicht spezifiziert; die Prompt-Erweiterung steht unten.</code></pre></div>
+<h2 id="prompt-erweiterung-approval">Prompt-Erweiterung: Approval-Thread-Starvation</h2>
+<p><strong>Der erste Prompt war funktional vollständig – und machte diesen Fehler unvermeidbar.</strong> Er forderte PermissionGate, Approval-Hash, PendingApprovalStore und den POST-Endpunkt. Er sagte aber nichts über die Nebenläufigkeit der Status-Endpunkte, über HTTP-Worker oder darüber, dass <code>chat()</code> während der Freigabe den Harness-Monitor hält. Die naheliegende Implementierung – synchronisierte Getter – ist unter Last falsch.</p>
+<p>Der Fehler zeigt sich erst im Zusammenspiel von drei Dingen: ein wartender Chat hält den Monitor, die UI pollt <code>/api/properties</code> und <code>/api/context</code>, und der feste HTTP-Thread-Pool ist erschöpft. Dann bekommt <code>POST /api/approvals/{id}/decide</code> keinen Worker. „Allow“ wurde geklickt, aber die Entscheidung kam erst nach dem Timeout an.</p>
+<h3 id="erster-prompt-vs-erweiterung">Erster Prompt vs. Erweiterung</h3>
+<table>
+<thead><tr><th>Ebene</th><th>Erster Prompt</th><th>Prompt-Erweiterung</th></tr></thead>
+<tbody>
+<tr><td>Status-Endpunkte</td><td>nicht erwähnt</td><td>müssen während einer wartenden Approval sofort antworten</td></tr>
+<tr><td>Nebenläufigkeit</td><td>nicht erwähnt</td><td><code>chat()</code> bleibt serialisiert; Status-Getter blockieren nicht am Harness-Monitor</td></tr>
+<tr><td>Test</td><td>Unit-Tests für Gate und Hash</td><td>Regressionstest plus Playwright-E2E mit echtem „Allow“-Klick</td></tr>
+</tbody>
+</table>
+<p><strong>Testbefund (Playwright):</strong> Der Dialog erschien, der Klick auf „Allow“ sendete den POST, aber die Antwort blieb aus. Im Log stand zunächst nur <code>approval wait</code>, dann <code>approval timeout</code>; die Entscheidung wurde erst viel später als <code>approval decision for unknown id</code> verarbeitet:</p>
+<pre><code>approval wait ... timeout=60000ms
+approval timeout ... after=60001ms - failing closed
+approval decision for unknown id=... approved=true
+{"ok":false}</code></pre>
+<p><strong>Die Änderung ist erst im Nachhinein durch Testen ableitbar.</strong> Sie ist keine Korrektur eines Tippfehlers im ersten Prompt, sondern eine neue Anforderung aus dem End-to-End-Test. Deshalb bleibt der erste Prompt als historische Version stehen; der zweite Durchlauf verwendet die folgende Erweiterung.</p>
+<h3 id="prompt-extension-zweiter-durchlauf">Prompt-Erweiterung für den zweiten Durchlauf</h3>
+<div class="highlight"><pre><span></span><code>PROMPT-ERWEITERUNG (nach Playwright-Test, zweiter Durchlauf):
+
+BEFUND:
+Der Approval-Dialog funktioniert, aber ein Klick auf "Allow" wird erst
+nach dem Timeout verarbeitet. Ursache: chat() hält den Harness-Monitor;
+synchronisierte Status-Getter blockieren alle HTTP-Worker, sodass
+POST /api/approvals/{id}/decide keinen Thread bekommt.
+
+AUFGABE:
+1. Status-Getter (getState, getMessages, getNTurns, getCost, getTokens,
+   getLastRetries, getLastError, getConsecutiveMalformed, getSessionId,
+   getTraceId, getPermissionMode, getCwd, getTokenEstimate) dürfen
+   während einer wartenden Approval nicht blockieren.
+2. Skalare Statusfelder volatile; messages als CopyOnWriteArrayList.
+3. chat()/run() bleiben serialisiert; setApprovalHandler/setEventSink/
+   setSessionId volatile.
+4. Regressionstest statusReadsStayResponsiveWhileApprovalIsPending:
+   - Chat startet, ApprovalHandler blockiert
+   - getState()/getMessages() liefern innerhalb von 500 ms
+   - danach Freigabe; Tool läuft und Datei existiert.
+5. Playwright-E2E:
+   - write_file-Prompt senden
+   - Dialog sichtbar; "Allow" klicken
+   - POST /api/approvals/{id}/decide antwortet in &lt; 2 s mit 200
+   - Tool wird ausgeführt; Log zeigt approval decision/approval_granted.
+
+AKZEPTANZ:
+- Kein 60-s-Timeout nach Allow
+- Regressionstest grün
+- mvn verify grün
+- alle drei Varianten (plain, LangChain4j, Spring AI) getestet</code></pre></div>
+<h3 id="abnahmekriterien-der-erweiterung">Abnahmekriterien der Erweiterung</h3>
+<ul>
+<li>[ ] Status-Getter blockieren während einer wartenden Approval nicht.</li>
+<li>[ ] Regressionstest <code>statusReadsStayResponsiveWhileApprovalIsPending</code> grün.</li>
+<li>[ ] Playwright: „Allow“ führt in &lt; 2 s zu <code>approval_granted</code>; das Tool läuft.</li>
+<li>[ ] Kein <code>approval timeout</code> nach einem rechtzeitigen Klick.</li>
+<li>[ ] <code>mvn verify</code> in allen drei Projekten grün.</li>
+</ul>
+<p><strong>Lehre:</strong> Ein funktional formulierter Prompt kann eine Nebenläufigkeitsanforderung nicht antizipieren. Der erste Prompt ist deshalb nicht „falsch“, aber unvollständig. Die fehlende Anforderung wird durch Beobachten und Testen sichtbar und als explizite Prompt-Erweiterung nachgezogen – nicht stillschweigend in den ersten Prompt hineinkorrigiert.</p>
+
 <div class="nav-bar"><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html">← Kapitel 11B – Stuck Detection &amp; Malformed-Handling (Spring AI)</a><a href="../index.html">Startseite</a><a href="Kapitel-12A_Permission_Gate_LangChain4j.html">Kapitel 12A – Permission Gate (LangChain4j) →</a></div>
 </div>
 </div>

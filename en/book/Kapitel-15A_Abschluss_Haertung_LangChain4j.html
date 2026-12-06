@@ -194,22 +194,50 @@ CSS
 <li>[ ] IntegrationTest green</li>
 <li>[ ] JaCoCo ≥80% coverage</li>
 <li>[ ] <code>mvn verify</code> green</li>
+<li>[ ] Approval E2E test green; no 60 s timeout after Allow</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
-<div class="highlight"><pre><span></span><code>Du bist ein Coding Agent. Implementiere Kapitel 15A (Abschluss &amp; Härtung, LangChain4j-Variante).
+<div class="highlight"><pre><span></span><code>You are a coding agent. Implement chapter 15A (completion &amp; hardening, LangChain4j variant).
 
-AUFGABE:
-1. Integriere alle Kapitel (03A–14A)
-2. Erstelle docs/ADR.md, docs/ThreatModel.md, docs/Evaluation.md (wie Kap. 15)
-3. Erstelle IntegrationTest.java
-4. JaCoCo Plugin (≥80 % Coverage)
-5. README.md mit Quick Start
+TASK:
+1. Integrate all chapters (03A–14A)
+2. Create docs/ADR.md, docs/ThreatModel.md, docs/Evaluation.md (as in chapter 15)
+3. Create IntegrationTest.java
+4. JaCoCo plugin (≥80% coverage)
+5. README.md with a quick start
+6. Logging, audit and tracing as in chapter 15:
+   - Logback file logging to logs/harness.log, 1 MB rotation, 10 archives
+   - configurable approval timeout; log approval_wait/timeout/denied
+   - events table with trace_id/span_id and metadata only
+   - GET /api/events?limit=50
+   - session/trace IDs in the UI
+   - no prompts or tool outputs in events
 
-AKZEPTANZKRITERIEN:
-- Alle Kapitel 03A–14A implementiert
-- mvn verify grün
-- Code-Kommentare auf Englisch
+ACCEPTANCE CRITERIA:
+- All chapters 03A–14A implemented
+- audit events and trace IDs implemented
+- mvn verify green
+- code comments in English
+
+Note: this is the first prompt. The approval E2E test is not included;
+it is added in the prompt extension below.
 </code></pre></div>
+<h2 id="prompt-erweiterung-approval-test">Prompt extension: approval E2E test</h2>
+<p>The first prompt of this variant asks for logging and audit, but not for a real approval click. Thread starvation becomes visible only through the <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">prompt extension test from chapter 12</a> and the Playwright E2E test. Apply both unchanged.</p>
+<div class="highlight"><pre><span></span><code>PROMPT EXTENSION (after the Playwright test, second iteration):
+
+1. Approval E2E test as in chapter 15:
+   - open the dialog, click "Allow"
+   - POST /api/approvals/{id}/decide returns 200 in &lt; 2 s
+   - tool runs; log shows approval decision/approval_granted
+2. Regression test statusReadsStayResponsiveWhileApprovalIsPending.
+3. No 60 s wait after Allow.
+
+ACCEPTANCE:
+- E2E test green
+- regression test green
+- mvn verify green</code></pre></div>
+
 <div class="nav-bar"><a href="Kapitel-15_Abschluss_Haertung.html">← Chapter 15 – Finishing &amp; Curing</a><a href="../index.html">Home page</a><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html">Chapter 15B – Graduation &amp; Hardening (Spring AI) →</a></div>
 </div>
 </div>

@@ -43,6 +43,8 @@ public class PropertiesHandler implements HttpHandler {
         result.put("permissionMode", harness.getPermissionMode());
         result.put("tools", tools == null ? 0 : tools.schemas().size());
         result.put("state", harness.getState());
+        result.put("sessionId", harness.getSessionId());
+        result.put("traceId", harness.getTraceId());
         result.put("turns", harness.getNTurns());
         result.put("cost", harness.getCost());
         result.put("tokens", harness.getTokens());

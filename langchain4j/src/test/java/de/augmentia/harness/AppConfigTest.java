@@ -24,7 +24,7 @@ class AppConfigTest {
         AppConfig config = new AppConfig(
                 18000, "workspace", "fake", "", "gpt-4o-mini", "https://api.openai.com/v1",
                 25, 1.0, 50_000, 0, 3, 1_000,
-                "not-a-mode", "harness.db", "", "LOCAL");
+                "not-a-mode", 60_000L, "harness.db", "", "LOCAL");
         assertEquals(PermissionGate.Mode.DEFAULT, config.permissionGateMode());
     }
 
@@ -33,7 +33,7 @@ class AppConfigTest {
         AppConfig config = new AppConfig(
                 18001, "workspace", "openai", "key", "model", "url",
                 10, 2.0, 1000, 500, 4, 100,
-                "YOLO", "db", "endpoint", "VERIFIED");
+                "YOLO", 60_000L, "db", "endpoint", "VERIFIED");
         assertEquals(18001, config.port());
         assertEquals("workspace", config.workspace());
         assertEquals("openai", config.provider());
@@ -47,6 +47,7 @@ class AppConfigTest {
         assertEquals(4, config.maxRetries());
         assertEquals(100, config.retryBackoffMs());
         assertEquals(PermissionGate.Mode.YOLO, config.permissionGateMode());
+        assertEquals(60_000L, config.approvalTimeoutMs());
         assertEquals("db", config.dbPath());
         assertEquals("endpoint", config.mcpEndpoint());
         assertEquals("VERIFIED", config.mcpTrustTier());

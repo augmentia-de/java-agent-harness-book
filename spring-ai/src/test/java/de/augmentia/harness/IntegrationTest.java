@@ -115,6 +115,14 @@ class IntegrationTest {
     }
 
     @Test
+    void eventsEndpointExposesAuditMetadata() {
+        restTemplate.postForEntity("/api/chat", json(Map.of("message", "Hallo")), Map.class);
+        ResponseEntity<Map> response = restTemplate.getForEntity("/api/events?limit=20", Map.class);
+        assertEquals(200, response.getStatusCode().value());
+        assertTrue(response.getBody().get("events").toString().contains("run_start"));
+    }
+
+    @Test
     void mcpStatusEndpoint() {
         ResponseEntity<Map> response = restTemplate.getForEntity("/api/mcp/status", Map.class);
         assertEquals(200, response.getStatusCode().value());

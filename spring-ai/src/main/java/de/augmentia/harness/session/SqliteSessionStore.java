@@ -2,6 +2,7 @@ package de.augmentia.harness.session;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.augmentia.harness.core.HarnessEvent;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -22,7 +23,7 @@ import java.util.Optional;
  * snapshot table. Every call opens a short-lived connection, which is enough
  * for a local learning harness and avoids connection-pool complexity.</p>
  */
-public class SqliteSessionStore implements SessionStore {
+public class SqliteSessionStore implements SessionStore, EventStore {
 
     private static final TypeReference<List<Map<String, Object>>> MESSAGES_TYPE =
             new TypeReference<>() {
@@ -66,6 +67,25 @@ public class SqliteSessionStore implements SessionStore {
                         messages TEXT NOT NULL,
                         created_at INTEGER NOT NULL
                     )
+                    """);
+            statement.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS events (
+                        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        trace_id TEXT NOT NULL,
+                        span_id TEXT NOT NULL,
+                        session_id TEXT NOT NULL,
+                        turn INTEGER NOT NULL,
+                        event_type TEXT NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        duration_ms INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        error_class TEXT NOT NULL,
+                        created_at INTEGER NOT NULL
+                    )
+                    """);
+            statement.executeUpdate("""
+                    CREATE INDEX IF NOT EXISTS idx_events_session
+                    ON events (session_id, event_id)
                     """);
         } catch (SQLException e) {
             throw new IllegalStateException("Could not initialize session store", e);
@@ -133,10 +153,22 @@ public class SqliteSessionStore implements SessionStore {
 
     @Override
     public synchronized void delete(String id) {
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement("DELETE FROM sessions WHERE id = ?")) {
-            statement.setString(1, id);
-            statement.executeUpdate();
+        try (Connection connection = connect()) {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "DELETE FROM snapshots WHERE session_id = ?")) {
+                statement.setString(1, id);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "DELETE FROM events WHERE session_id = ?")) {
+                statement.setString(1, id);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "DELETE FROM sessions WHERE id = ?")) {
+                statement.setString(1, id);
+                statement.executeUpdate();
+            }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not delete session " + id, e);
         }
@@ -187,6 +219,71 @@ public class SqliteSessionStore implements SessionStore {
         } catch (SQLException e) {
             throw new IllegalStateException("Could not revert session " + id, e);
         }
+    }
+
+    /** Appends a metadata-only audit event. */
+    @Override
+    public synchronized void appendEvent(HarnessEvent event) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement("""
+                     INSERT INTO events (
+                         trace_id, span_id, session_id, turn, event_type,
+                         tool_name, duration_ms, status, error_class, created_at
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     """)) {
+            statement.setString(1, event.traceId());
+            statement.setString(2, event.spanId());
+            statement.setString(3, event.sessionId());
+            statement.setInt(4, event.turn());
+            statement.setString(5, event.type());
+            statement.setString(6, event.toolName());
+            statement.setLong(7, event.durationMs());
+            statement.setString(8, event.status());
+            statement.setString(9, event.errorClass());
+            statement.setLong(10, event.timestamp());
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not append audit event", e);
+        }
+    }
+
+    /** Returns the newest events first, limited to the requested count. */
+    @Override
+    public synchronized List<HarnessEvent> listEvents(int limit) {
+        int capped = Math.max(1, Math.min(limit, 500));
+        List<HarnessEvent> events = new ArrayList<>();
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement("""
+                     SELECT trace_id, span_id, session_id, turn, event_type,
+                            tool_name, duration_ms, status, error_class, created_at
+                     FROM events
+                     ORDER BY event_id DESC
+                     LIMIT ?
+                     """)) {
+            statement.setInt(1, capped);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    events.add(readEvent(resultSet));
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not list audit events", e);
+        }
+        return events;
+    }
+
+    private HarnessEvent readEvent(ResultSet resultSet) throws SQLException {
+        return new HarnessEvent(
+                resultSet.getLong("created_at"),
+                resultSet.getString("trace_id"),
+                resultSet.getString("span_id"),
+                resultSet.getString("session_id"),
+                resultSet.getInt("turn"),
+                resultSet.getString("event_type"),
+                resultSet.getString("tool_name"),
+                resultSet.getLong("duration_ms"),
+                resultSet.getString("status"),
+                resultSet.getString("error_class"));
     }
 
     private Session read(ResultSet resultSet) throws SQLException {

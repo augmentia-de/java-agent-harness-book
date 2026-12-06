@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /**
  * The agent loop. It is deliberately small but covers limits, retries,
@@ -44,21 +47,29 @@ public class MinimalHarness {
 
     private PermissionGate permissionGate;
     private volatile PermissionGate.ApprovalHandler approvalHandler;
+    private volatile Consumer<HarnessEvent> eventSink;
+    private volatile String sessionId = UUID.randomUUID().toString();
+    private volatile String traceId = newTraceId();
 
-    /** Conversation history in OpenAI wire format. Guarded by synchronized methods. */
-    private final List<Map<String, Object>> messages = new ArrayList<>();
+    /**
+     * Conversation history in OpenAI wire format. Copy-on-write keeps status
+     * and UI reads non-blocking while a chat is waiting for approval.
+     */
+    private final List<Map<String, Object>> messages = new CopyOnWriteArrayList<>();
     /** Signatures of the most recent tool calls for stuck detection. */
     private final Deque<String> recentCallSignatures = new ArrayDeque<>();
 
-    private int nTurns;
-    private double cost;
-    private int tokens;
-    private int lastRetries;
-    private String lastError = "";
-    private int consecutiveMalformed;
-    private String state = "idle";
-    private String permissionMode;
-    private Path cwd = Path.of(".");
+    // Status fields are volatile so UI polling stays responsive while chat()
+    // holds the harness monitor and waits for an approval decision.
+    private volatile int nTurns;
+    private volatile double cost;
+    private volatile int tokens;
+    private volatile int lastRetries;
+    private volatile String lastError = "";
+    private volatile int consecutiveMalformed;
+    private volatile String state = "idle";
+    private volatile String permissionMode;
+    private volatile Path cwd = Path.of(".");
     private long startedAt = System.currentTimeMillis();
 
     public MinimalHarness(Model model) {
@@ -104,11 +115,20 @@ public class MinimalHarness {
      */
     public synchronized String run(String task) {
         reset();
+        traceId = newTraceId();
         state = "running";
+        long runStarted = System.currentTimeMillis();
+        emit("run_start", "", 0, "started", "");
         messages.add(Map.of("role", "system", "content", systemMessage()));
         messages.add(Map.of("role", "user", "content", task == null ? "" : task));
         try {
-            return loop();
+            String result = loop();
+            emit("run_end", "", System.currentTimeMillis() - runStarted, "ok", "");
+            return result;
+        } catch (RuntimeException e) {
+            emit("run_end", "", System.currentTimeMillis() - runStarted, "error",
+                    e.getClass().getSimpleName());
+            throw e;
         } finally {
             state = "idle";
         }
@@ -119,14 +139,23 @@ public class MinimalHarness {
      * created only for the first message.
      */
     public synchronized String chat(String userMessage) {
+        traceId = newTraceId();
         state = "running";
+        long runStarted = System.currentTimeMillis();
+        emit("run_start", "", 0, "started", "");
         if (messages.isEmpty()) {
             messages.add(Map.of("role", "system", "content", systemMessage()));
             startedAt = System.currentTimeMillis();
         }
         messages.add(Map.of("role", "user", "content", userMessage == null ? "" : userMessage));
         try {
-            return loop();
+            String result = loop();
+            emit("run_end", "", System.currentTimeMillis() - runStarted, "ok", "");
+            return result;
+        } catch (RuntimeException e) {
+            emit("run_end", "", System.currentTimeMillis() - runStarted, "error",
+                    e.getClass().getSimpleName());
+            throw e;
         } finally {
             state = "idle";
         }
@@ -142,7 +171,16 @@ public class MinimalHarness {
             checkLimits();
             maybeCompact(false);
 
-            Model.Response response = completeWithRetry(messages, tools.schemas());
+            Model.Response response;
+            long modelStarted = System.currentTimeMillis();
+            try {
+                response = completeWithRetry(messages, tools.schemas());
+                emit("model_call", "", System.currentTimeMillis() - modelStarted, "ok", "");
+            } catch (RuntimeException e) {
+                emit("model_call", "", System.currentTimeMillis() - modelStarted, "error",
+                        e.getClass().getSimpleName());
+                throw e;
+            }
             nTurns++;
             cost += response.cost();
             tokens += response.tokens();
@@ -168,6 +206,7 @@ public class MinimalHarness {
                 // to correct itself until the hard limit is reached.
                 consecutiveMalformed++;
                 if (consecutiveMalformed >= MAX_CONSECUTIVE_MALFORMED) {
+                    emit("malformed", "", 0, "error", "MalformedLimit");
                     throw new IllegalStateException("malformed_limit_reached");
                 }
                 messages.add(Map.of("role", "user", "content",
@@ -182,6 +221,8 @@ public class MinimalHarness {
                 Map<String, Object> safeArgs = call.args() == null ? Map.of() : call.args();
                 boolean denied = false;
                 String out;
+                String errorClass = "";
+                long toolStarted = System.currentTimeMillis();
 
                 // The host, not the model, decides whether a tool may run.
                 PermissionGate.Decision gateDecision = permissionGate.check(call.name(), safeArgs);
@@ -194,12 +235,14 @@ public class MinimalHarness {
                 if (!allowed) {
                     out = "ERROR: permission denied for " + call.name();
                     denied = true;
+                    errorClass = "PermissionDenied";
                 } else {
                     try {
                         out = tools.dispatch(call.name(), safeArgs);
                     } catch (Exception e) {
                         // Error-as-observation: the model sees the failure text.
                         out = "ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+                        errorClass = e.getClass().getSimpleName();
                     }
                 }
 
@@ -207,7 +250,11 @@ public class MinimalHarness {
                     if (out.startsWith("ERROR:")) {
                         consecutiveMalformed++;
                         if (consecutiveMalformed >= MAX_CONSECUTIVE_MALFORMED) {
+                            emit("malformed", call.name(), 0, "error", "MalformedLimit");
                             throw new IllegalStateException("malformed_limit_reached");
+                        }
+                        if (errorClass.isBlank()) {
+                            errorClass = "ToolError";
                         }
                     } else {
                         consecutiveMalformed = 0;
@@ -216,10 +263,13 @@ public class MinimalHarness {
 
                 // Stuck detection uses name + normalized args + output hash.
                 if (recordAndCheckStuck(call, out)) {
+                    emit("stuck", call.name(), 0, "error", "StuckDetected");
                     throw new IllegalStateException(
                             "stuck - repeated identical tool call: " + call.name());
                 }
 
+                emit("tool_call", call.name(), System.currentTimeMillis() - toolStarted,
+                        out.startsWith("ERROR:") ? "error" : "ok", errorClass);
                 messages.add(Map.of(
                         "role", "tool",
                         "tool_call_id", call.id(),
@@ -235,12 +285,26 @@ public class MinimalHarness {
     private boolean requestApproval(Model.ToolCall call) {
         PermissionGate.ApprovalHandler handler = approvalHandler;
         if (handler == null) {
+            emit("approval_denied", call.name(), 0, "error", "NoApprovalHandler");
             return false; // fail closed
         }
         Map<String, Object> snapshot = call.args() == null ? Map.of() : call.args();
         PermissionGate.ApprovalRequest request =
                 PermissionGate.ApprovalRequest.of(call.name(), snapshot);
-        boolean approved = handler.approve(request);
+        long approvalStarted = System.currentTimeMillis();
+        emit("approval_request", call.name(), 0, "ask", "");
+        boolean approved;
+        try {
+            approved = handler.approve(request);
+        } catch (RuntimeException e) {
+            emit("approval_denied", call.name(), System.currentTimeMillis() - approvalStarted,
+                    "error", e.getClass().getSimpleName());
+            return false;
+        }
+        long waited = System.currentTimeMillis() - approvalStarted;
+        emit(approved ? "approval_granted" : "approval_denied",
+                call.name(), waited, approved ? "ok" : "error",
+                approved ? "" : "ApprovalDenied");
 
         // TOCTOU protection: the arguments must still match the displayed request.
         return approved && request.argsHash().equals(ApprovalHash.of(call.name(), call.args()));
@@ -249,12 +313,15 @@ public class MinimalHarness {
     /** Enforces turn, cost and wall-clock budgets before the next model call. */
     private void checkLimits() {
         if (maxTurns > 0 && nTurns >= maxTurns) {
+            emit("limit", "", 0, "error", "max_turns");
             throw new IllegalStateException("max_turns=" + maxTurns);
         }
         if (maxCost > 0 && cost >= maxCost) {
+            emit("limit", "", 0, "error", "max_cost");
             throw new IllegalStateException("max_cost=$" + maxCost);
         }
         if (wallClockMaxMs > 0 && System.currentTimeMillis() - startedAt >= wallClockMaxMs) {
+            emit("limit", "", 0, "error", "wall_clock_cap");
             throw new IllegalStateException("wall_clock_cap=" + wallClockMaxMs + "ms");
         }
     }
@@ -288,10 +355,12 @@ public class MinimalHarness {
                 "Summarize the conversation. Preserve decisions and unresolved issues."));
 
         // The summary itself costs tokens and counts against the budget.
+        long compactionStarted = System.currentTimeMillis();
         Model.Response summaryResponse = completeWithRetry(snapshot, List.of());
         nTurns++;
         cost += summaryResponse.cost();
         tokens += summaryResponse.tokens();
+        emit("compaction", "", System.currentTimeMillis() - compactionStarted, "ok", "");
 
         int keep = Math.max(4, (int) (messages.size() * 0.30));
         int keepFrom = Math.max(1, messages.size() - keep);
@@ -338,6 +407,7 @@ public class MinimalHarness {
                     lastError = e.getMessage();
                     throw e;
                 }
+                emit("retry", "", 0, "retry", e.getClass().getSimpleName());
                 log.info("Retryable LLM error (attempt {}/{}): {}", attempt, maxRetries, e.getMessage());
                 sleepBackoff(attempt);
                 attempt++;
@@ -347,6 +417,7 @@ public class MinimalHarness {
                     lastError = e.getMessage();
                     throw new RetryableException("LLM error: " + e.getMessage(), e);
                 }
+                emit("retry", "", 0, "retry", e.getClass().getSimpleName());
                 log.info("LLM error (attempt {}/{}): {}", attempt, maxRetries, e.getMessage());
                 sleepBackoff(attempt);
                 attempt++;
@@ -488,43 +559,107 @@ public class MinimalHarness {
         maybeCompact(true);
     }
 
-    public synchronized int getTokenEstimate() {
+    public int getTokenEstimate() {
         return tokenEstimate();
     }
 
-    public synchronized List<Map<String, Object>> getMessages() {
+    /** Wires the audit event sink (for example the SQLite event store). */
+    public void setEventSink(Consumer<HarnessEvent> sink) {
+        this.eventSink = sink;
+    }
+
+    /** Associates subsequent audit events with a persisted session. */
+    public void setSessionId(String id) {
+        if (id != null && !id.isBlank()) {
+            this.sessionId = id;
+        }
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    /**
+     * Emits a metadata-only audit event and a structured SLF4J line.
+     * Prompt text, tool arguments and tool outputs are deliberately omitted.
+     */
+    private void emit(String type, String toolName, long durationMs,
+                      String status, String errorClass) {
+        HarnessEvent event = new HarnessEvent(
+                System.currentTimeMillis(),
+                traceId,
+                newSpanId(),
+                sessionId,
+                nTurns,
+                type,
+                toolName,
+                durationMs,
+                status,
+                errorClass);
+        if ("retry".equals(type) || "stuck".equals(type)
+                || "malformed".equals(type) || "limit".equals(type)
+                || "approval_granted".equals(type) || "approval_denied".equals(type)) {
+            log.info("event={} trace={} session={} turn={} tool={} duration={}ms status={} error={}",
+                    type, traceId, sessionId, nTurns, toolName, durationMs, status, errorClass);
+        } else {
+            log.debug("event={} trace={} session={} turn={} tool={} duration={}ms status={} error={}",
+                    type, traceId, sessionId, nTurns, toolName, durationMs, status, errorClass);
+        }
+        Consumer<HarnessEvent> sink = eventSink;
+        if (sink != null) {
+            try {
+                sink.accept(event);
+            } catch (Exception e) {
+                log.warn("Could not persist audit event {}: {}", type, e.getMessage());
+            }
+        }
+    }
+
+    private static String newTraceId() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    private static String newSpanId() {
+        return newTraceId().substring(0, 16);
+    }
+
+    public List<Map<String, Object>> getMessages() {
         return List.copyOf(messages);
     }
 
-    public synchronized int getNTurns() {
+    public int getNTurns() {
         return nTurns;
     }
 
-    public synchronized double getCost() {
+    public double getCost() {
         return cost;
     }
 
-    public synchronized int getTokens() {
+    public int getTokens() {
         return tokens;
     }
 
-    public synchronized int getLastRetries() {
+    public int getLastRetries() {
         return lastRetries;
     }
 
-    public synchronized String getLastError() {
+    public String getLastError() {
         return lastError;
     }
 
-    public synchronized int getConsecutiveMalformed() {
+    public int getConsecutiveMalformed() {
         return consecutiveMalformed;
     }
 
-    public synchronized String getState() {
+    public String getState() {
         return state;
     }
 
-    public synchronized String getPermissionMode() {
+    public String getPermissionMode() {
         return permissionMode;
     }
 
@@ -537,7 +672,7 @@ public class MinimalHarness {
                 : this.permissionGate.mode().name();
     }
 
-    public synchronized void setApprovalHandler(PermissionGate.ApprovalHandler handler) {
+    public void setApprovalHandler(PermissionGate.ApprovalHandler handler) {
         this.approvalHandler = handler;
     }
 
@@ -545,7 +680,7 @@ public class MinimalHarness {
         this.cwd = cwd == null ? Path.of(".") : cwd;
     }
 
-    public synchronized Path getCwd() {
+    public Path getCwd() {
         return cwd;
     }
 }

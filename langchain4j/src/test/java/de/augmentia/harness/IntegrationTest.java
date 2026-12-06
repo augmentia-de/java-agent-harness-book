@@ -16,6 +16,7 @@ import de.augmentia.harness.web.ApprovalHttpHandler;
 import de.augmentia.harness.web.ChatHandler;
 import de.augmentia.harness.web.ChatStreamHandler;
 import de.augmentia.harness.web.ContextHandler;
+import de.augmentia.harness.web.EventsHandler;
 import de.augmentia.harness.web.HealthHandler;
 import de.augmentia.harness.web.McpHandler;
 import de.augmentia.harness.web.PropertiesHandler;
@@ -70,13 +71,14 @@ class IntegrationTest {
 
         Path db = tempDir.resolve("sessions.db");
         SqliteSessionStore sessionStore = new SqliteSessionStore(db);
+        harness.setEventSink(sessionStore::appendEvent);
         subAgent = new DefaultSubAgent(model, tools, 10, gate);
         PendingApprovalStore approvals = new PendingApprovalStore(Duration.ofSeconds(2));
 
         AppConfig config = new AppConfig(
                 0, tempDir.toString(), "fake", "", "gpt-4o-mini", "https://api.openai.com/v1",
                 25, 1.0, 50_000, 0, 3, 1,
-                "DEFAULT", db.toString(), "", "LOCAL");
+                "DEFAULT", 60_000L, db.toString(), "", "LOCAL");
 
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/health", new HealthHandler());
@@ -84,6 +86,7 @@ class IntegrationTest {
         server.createContext("/api/chat/stream", new ChatStreamHandler(model));
         server.createContext("/api/chat", new ChatHandler(harness));
         server.createContext("/api/context", new ContextHandler(harness));
+        server.createContext("/api/events", new EventsHandler(sessionStore));
         server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
         server.createContext("/api/sessions", new SessionHandler(harness, sessionStore));
         server.createContext("/api/mcp", new McpHandler(tools));
@@ -167,6 +170,15 @@ class IntegrationTest {
 
         HttpResponse<String> reverted = post("/api/sessions/" + id + "/revert", "{}");
         assertEquals(200, reverted.statusCode());
+    }
+
+    @Test
+    void eventsEndpointExposesAuditMetadata() throws Exception {
+        post("/api/chat", "{\"message\":\"Hallo\"}");
+        HttpResponse<String> response = get("/api/events?limit=20");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("run_start"));
+        assertTrue(response.body().contains("model_call"));
     }
 
     @Test

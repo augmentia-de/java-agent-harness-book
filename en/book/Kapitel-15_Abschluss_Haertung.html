@@ -683,6 +683,44 @@ if (path.equals("/api/mcp/status")) {
     HttpJson.writeError(exchange, 404, "Unknown MCP route: " + path);
 }</code></pre>
 <p>Without this explicit distinction ends up <code>/api/mcp/status</code> in the same handler branch as <code>/api/mcp</code> and gives the wrong answer.</p>
+<h2 id="logging-datenhaltung-tracing">Logging, Data Storage and Tracing</h2>
+<p>Logging, persistence and tracing are three separate concerns. Logging describes events, persistence stores conversation state, and tracing connects the steps of one run across time and components.</p>
+<table>
+<thead><tr><th>Term</th><th>Question</th><th>Storage</th></tr></thead>
+<tbody>
+<tr><td>Logging</td><td>What happened when?</td><td>SLF4J console, <code>logs/harness.log</code> and audit events</td></tr>
+<tr><td>Persistence</td><td>Which messages belong to a session?</td><td><code>sessions</code>, <code>snapshots</code></td></tr>
+<tr><td>Tracing</td><td>Which steps belong to one run?</td><td><code>trace_id</code>, <code>span_id</code></td></tr>
+</tbody>
+</table>
+<h3 id="what-is-stored-in-the-database">What is stored in the database?</h3>
+<p><strong>File logs:</strong> Logback writes to <code>logs/harness.log</code>. Rotation happens at 1 MB, at most 10 archives, total cap 10 MB (<code>logback.xml</code>/<code>logback-spring.xml</code>). <code>LOG_DIR</code> overrides the directory; the start scripts set the project log directory.</p>
+<p>The SQLite file lives at <code>workspace/harness.db</code> by default. It contains no log files and no full trace exports, but three domain tables:</p>
+<table>
+<thead><tr><th>Table</th><th>Columns</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>sessions</code></td><td><code>id</code>, <code>title</code>, <code>messages</code>, <code>created_at</code>, <code>updated_at</code></td><td>One session including the full conversation as JSON.</td></tr>
+<tr><td><code>snapshots</code></td><td><code>snapshot_id</code>, <code>session_id</code>, <code>messages</code>, <code>created_at</code></td><td>Older message states for revert.</td></tr>
+<tr><td><code>events</code></td><td><code>event_id</code>, <code>trace_id</code>, <code>span_id</code>, <code>session_id</code>, <code>turn</code>, <code>event_type</code>, <code>tool_name</code>, <code>duration_ms</code>, <code>status</code>, <code>error_class</code>, <code>created_at</code></td><td>Metadata audit for model, tool, retry and limit events.</td></tr>
+</tbody>
+</table>
+<p><strong>Contents of <code>messages</code>:</strong> system prompt including <code>AGENTS.md</code> context, user messages, assistant answers, tool calls and tool results. Tool results may contain file contents, command output and error messages and can therefore be sensitive.</p>
+<p><strong>Not in the DB:</strong> API keys, token/cost counters, approval decisions, MCP and sub-agent runs, HTTP access logs and full prompt/tool contents in <code>events</code>.</p>
+<h3 id="audit-events-and-logging">Audit events and logging</h3>
+<p>The harness creates one <code>trace_id</code> per run and a short <code>span_id</code> per operation. Events store metadata only; prompts, tool arguments and tool outputs must not be written to the audit log.</p>
+<pre><code>event=tool_call trace=8f3c... session=... turn=3 tool=read_file duration=12ms status=ok error=</code></pre>
+<p>Typical events are <code>run_start</code>, <code>model_call</code>, <code>tool_call</code>, <code>retry</code>, <code>compaction</code>, <code>stuck</code>, <code>malformed</code>, <code>limit</code> and <code>run_end</code>. The UI shows recent events via <code>GET /api/events?limit=50</code>; the property panel shows session and trace IDs.</p>
+<h3 id="tracing">Tracing</h3>
+<p>The current implementation provides correlation tracing: <code>trace_id</code> connects all events of a run, <code>span_id</code> marks one operation. For distributed tracing, the same ID can be propagated as a W3C <code>traceparent</code> to OpenRouter and MCP. Micrometer Tracing/OpenTelemetry is an optional extension; no exporter is configured in the reference project.</p>
+<h3 id="retention-and-redaction">Retention, redaction and deletion</h3>
+<p>Deleting a session removes its snapshots and events. Production systems additionally need a retention policy, log rotation and redaction before writing. The workspace is not a security sandbox; the SQLite file is not encrypted.</p>
+<ul>
+<li>[ ] Events contain metadata only, no prompts or tool outputs.</li>
+<li>[ ] Every session has a trace ID; every operation has a span ID.</li>
+<li>[ ] <code>GET /api/events</code> returns the latest audit events.</li>
+<li>[ ] Deleting a session removes snapshots and events.</li>
+<li>[ ] Logs and events are covered by tests (80% gate).</li>
+</ul>
 <h2 id="abnahmekriterium-gesamt">Acceptance criterion (total)</h2>
 <ul>
 <li>[x] Implemented and tested all 13 implementation chapters (03-15).</li>
@@ -692,34 +730,69 @@ if (path.equals("/api/mcp/status")) {
 <li>[x] Web UI complete (chat + property panel)</li>
 <li>[x] <code>mvn verify</code> is green</li>
 <li>[x] README documents Quick Start</li>
+<li>[x] Audit events, trace IDs and <code>GET /api/events</code> implemented</li>
+<li>[x] No prompts or tool outputs in <code>events</code></li>
+<li>[x] Approval E2E test: “Allow” is processed in &lt; 2 s; status getters do not block.</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
-<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 15 (Abschluss &amp; Härtung) für das Agent-Harness-Projekt.
+<div class="highlight"><pre><span></span><code>You are a coding agent. Implement chapter 15 (completion &amp; hardening) for the agent harness project.
 
-AUFGABE:
-1. Konsolidiere application.properties (alle Kapitel)
-2. Erstelle docs/ADR.md, docs/ThreatModel.md, docs/Evaluation.md
-3. Erstelle IntegrationTest.java (echter HttpServer + End-to-End, kein Spring)
-4. Aktiviere das JaCoCo-Coverage-Gate (≥80 %; Plugin/Report aus Kapitel 03)
-5. Finalisiere Web-UI (alle Erweiterungen integriert)
-6. Erstelle README.md mit Quick Start
+TASK:
+1. Consolidate application.properties (all chapters)
+2. Create docs/ADR.md, docs/ThreatModel.md, docs/Evaluation.md
+3. Create IntegrationTest.java (real HttpServer + end-to-end, no Spring)
+4. Enable the JaCoCo coverage gate (≥80%; plugin/report from chapter 03)
+5. Finalize the web UI (all extensions integrated)
+6. Create README.md with a quick start
+7. Add logging, audit and tracing:
+   - Logback file logging to logs/harness.log, 1 MB rotation, 10 archives
+   - configurable approval timeout; log approval_wait/timeout/denied
+   - events table in SQLite: trace_id, span_id, session_id, turn,
+     event_type, tool_name, duration_ms, status, error_class, created_at
+   - metadata only: do not store prompts, tool arguments or tool outputs
+   - trace_id per run, span_id per operation
+   - GET /api/events?limit=50
+   - deleting a session removes snapshots and events
+   - UI shows session/trace IDs and the latest events
 
-AKZEPTANZKRITERIEN:
-- Alle 12 Kapitel implementiert
-- ADR, Threat Model, Evaluation vorhanden
-- IntegrationTest grün
+ACCEPTANCE CRITERIA:
+- All 12 chapters implemented
+- ADR, threat model and evaluation present
+- IntegrationTest green
 - JaCoCo ≥80%
-- mvn verify grün
-- Web-UI vollständig
+- mvn verify green
+- web UI complete
+- audit events and trace IDs implemented
+- no sensitive raw data in events
 
-WICHTIG:
-- Docs in docs/ Verzeichnis
-- JaCoCo als Maven Plugin
-- JaCoCo-Gate: LINE-Coverage ≥80 %, Main-Klasse ausgeschlossen
-- IntegrationTest: echter HttpServer auf Port 0 + java.net.http.HttpClient (kein Spring)
-- Code-Kommentare auf Englisch
-- README mit Quick Start und Architektur-Übersicht
+IMPORTANT:
+- docs in the docs/ directory
+- JaCoCo as a Maven plugin
+- JaCoCo gate: line coverage ≥80%, main class excluded
+- IntegrationTest: real HttpServer on port 0 + java.net.http.HttpClient (no Spring)
+- code comments in English
+- README with quick start and architecture overview
+- note: this is the first prompt. The approval E2E test is not included;
+  it is added in the prompt extension below.
 </code></pre></div>
+<h2 id="prompt-erweiterung-approval-test">Prompt extension: approval E2E test</h2>
+<p>The first prompt for chapter 15 asked for logging, audit and tracing, but not for a real approval click. Thread starvation is therefore not a mistake in the first implementation, but a gap in the first prompt that only becomes visible through an end-to-end test.</p>
+<p>The <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">prompt extension from chapter 12</a> adds the non-blocking status getters and the regression test. Chapter 15 adds the Playwright test: open the dialog, click “Allow”, the POST must answer in &lt; 2 s, and the tool must run.</p>
+<div class="highlight"><pre><span></span><code>PROMPT EXTENSION (after the Playwright test, second iteration):
+
+1. Approval E2E test (Playwright):
+   - send a write_file prompt, open the dialog, click "Allow"
+   - POST /api/approvals/{id}/decide returns 200 in &lt; 2 s
+   - tool runs; log shows approval decision/approval_granted
+2. Regression test statusReadsStayResponsiveWhileApprovalIsPending
+   (getState/getMessages return while the approval is waiting).
+3. No 60 s wait after Allow.
+
+ACCEPTANCE:
+- E2E test green
+- regression test green
+- mvn verify green</code></pre></div>
+
 <div class="nav-bar"><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html">← Chapter 14B – MCP &amp; Subagents (Spring AI)</a><a href="../index.html">Home page</a><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html">Chapter 15A – Termination &amp; Hardening (LangChain4j) →</a></div>
 </div>
 </div>

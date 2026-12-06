@@ -25,6 +25,7 @@ public record AppConfig(
         int maxRetries,
         long retryBackoffMs,
         String permissionMode,
+        long approvalTimeoutMs,
         String dbPath,
         String mcpEndpoint,
         String mcpTrustTier
@@ -55,6 +56,7 @@ public record AppConfig(
                 intProp(props, "agent.max-retries", "AGENT_MAX_RETRIES", "3"),
                 longProp(props, "agent.retry-backoff-ms", "AGENT_RETRY_BACKOFF", "1000"),
                 strProp(props, "agent.permission-mode", "AGENT_PERMISSION_MODE", "DEFAULT"),
+                longProp(props, "agent.approval-timeout-ms", "AGENT_APPROVAL_TIMEOUT", "60000"),
                 strProp(props, "agent.db-path", "AGENT_DB_PATH", "harness.db"),
                 strProp(props, "mcp.endpoint", "MCP_ENDPOINT", ""),
                 strProp(props, "mcp.trust-tier", "MCP_TRUST_TIER", "LOCAL")

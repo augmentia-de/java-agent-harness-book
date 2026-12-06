@@ -5,3 +5,5 @@ harness.db
 .idea/
 *.iml
 .vscode/
+**/logs/*
+!**/logs/.gitkeep

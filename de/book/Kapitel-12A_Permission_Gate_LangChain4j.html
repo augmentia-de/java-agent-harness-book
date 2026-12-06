@@ -192,6 +192,7 @@ CSS
 <li>[ ] PermissionGate implementiert (PLAN/DEFAULT/YOLO)</li>
 <li>[ ] isReadOnly korrekt (search_replace = Write)</li>
 <li>[ ] <code>mvn test</code> grün</li>
+<li>[ ] Prompt-Erweiterung aus Kapitel 12 übernommen (non-blocking Status, Regressionstest, Playwright)</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
 <div class="highlight"><pre><span></span><code>Du bist ein Coding Agent. Implementiere Kapitel 12A (Permission Gate, LangChain4j-Variante).
@@ -204,7 +205,17 @@ AKZEPTANZKRITERIEN:
 - PermissionGate implementiert
 - Tests grün
 - Code-Kommentare auf Englisch
-</code></pre></div>
+
+HINWEIS: Dies ist der erste Prompt. Die Approval-Thread-Starvation ist
+hier nicht spezifiziert; übernimm die Prompt-Erweiterung aus Kapitel 12.
+
+PROMPT-ERWEITERUNG:
+- nicht-blockierende Status-Getter, Regressionstest und Playwright-E2E
+  aus Kapitel 12 unverändert übernehmen.</code></pre></div>
+<h2 id="prompt-erweiterung-approval">Prompt-Erweiterung: Approval-Thread-Starvation</h2>
+<p>Der erste Prompt dieser Variante enthält die Approval-Concurrency nicht. Die Thread-Starvation ist adapterunabhängig: Auch hier blockieren synchronisierte Status-Getter die HTTP-Worker, während der Chat auf die Freigabe wartet. Übernimm deshalb die <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">Prompt-Erweiterung aus Kapitel 12</a> unverändert.</p>
+<p>Zusätzlich für die LangChain4j-Variante: Playwright-E2E mit <code>write_file</code> und „Allow“ ausführen; <code>POST /api/approvals/{id}/decide</code> muss in &lt; 2 s antworten und das Tool muss laufen.</p>
+
 <div class="nav-bar"><a href="Kapitel-12_Permission_Gate.html">← Kapitel 12 – Permission Gate</a><a href="../index.html">Startseite</a><a href="Kapitel-12B_Permission_Gate_SpringAI.html">Kapitel 12B – Permission Gate (Spring AI) →</a></div>
 </div>
 </div>

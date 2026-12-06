@@ -146,6 +146,21 @@ are unchanged and technical identifiers are preserved.
 - MCP client (JSON-RPC, trust tiers) and sub-agents with allowlists
 - Web UI with chat panel and property panel
 
+## Logging, DB and tracing
+
+- SQLite: `workspace/harness.db` with `sessions`, `snapshots` and `events`
+- ASK approvals wait 60 s by default (`agent.approval-timeout-ms` / `AGENT_APPROVAL_TIMEOUT`); afterwards they fail closed
+- File logs: `logs/harness.log`, rotation at 1 MB, at most 10 archives, total cap 10 MB
+- Log directory via `LOG_DIR`; the start scripts use `<project>/logs`
+- `events` stores metadata only: `trace_id`, `span_id`, `session_id`, `turn`,
+  `event_type`, `tool_name`, `duration_ms`, `status`, `error_class`, `created_at`
+- No prompts, tool arguments or tool outputs in `events`
+- One `trace_id` per run, one `span_id` per operation
+- Audit query: `GET /api/events?limit=50`
+- Deleting a session removes snapshots and events
+- The UI shows session/trace IDs and the latest events
+- No external tracing exporter (OpenTelemetry/Micrometer) is configured
+
 ## Versions
 
 - Java 21

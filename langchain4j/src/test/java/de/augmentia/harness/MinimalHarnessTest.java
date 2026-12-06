@@ -1,5 +1,6 @@
 package de.augmentia.harness;
 
+import de.augmentia.harness.core.HarnessEvent;
 import de.augmentia.harness.core.MinimalHarness;
 import de.augmentia.harness.core.Model;
 import de.augmentia.harness.core.PermissionGate;
@@ -256,6 +257,23 @@ class MinimalHarnessTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> harness.run("slow"));
         assertTrue(ex.getMessage().contains("wall_clock_cap"));
+    }
+
+    @Test
+    void emitsMetadataOnlyAuditEvents() {
+        FakeModel fake = new FakeModel(List.of("done"));
+        MinimalHarness harness = new MinimalHarness(fake);
+        List<HarnessEvent> events = new java.util.concurrent.CopyOnWriteArrayList<>();
+        harness.setEventSink(events::add);
+
+        assertEquals("done", harness.run("secret prompt"));
+
+        assertTrue(events.stream().anyMatch(event -> "run_start".equals(event.type())));
+        assertTrue(events.stream().anyMatch(event -> "model_call".equals(event.type())));
+        assertTrue(events.stream().anyMatch(event -> "run_end".equals(event.type())));
+        assertTrue(events.stream().allMatch(event -> !event.traceId().isBlank()));
+        assertTrue(events.stream().allMatch(event -> !event.sessionId().isBlank()));
+        assertEquals(events.getFirst().traceId(), events.getLast().traceId());
     }
 
     @Test

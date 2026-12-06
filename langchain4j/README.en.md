@@ -58,6 +58,15 @@ mvn exec:java -Dexec.mainClass=de.augmentia.harness.HarnessApplication
 - PermissionGate, limits, retry, stuck detection, persistence, MCP and
   sub-agents remain in the plain Java host.
 
+## Logging & tracing
+
+- SQLite: `workspace/harness.db` with `sessions`, `snapshots` and `events`
+- ASK approvals wait 60 s by default (`agent.approval-timeout-ms` / `AGENT_APPROVAL_TIMEOUT`); afterwards they fail closed
+- File logs: `logs/harness.log`, 1 MB rotation, at most 10 archives
+- `events` stores metadata only (`trace_id`, `span_id`, `turn`, `tool_name`, `duration_ms`, `status`, `error_class`)
+- Audit query: `GET /api/events?limit=50`; the UI shows session/trace IDs and the latest events
+- No prompts or tool outputs in `events`; no external tracing exporter is configured
+
 ## Tests
 
 `mvn verify` runs unit and integration tests and checks the JaCoCo line-coverage

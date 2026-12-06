@@ -53,6 +53,13 @@ fi
 mkdir -p "$WORKSPACE"
 export AGENT_WORKSPACE="$WORKSPACE"
 
+LOG_DIR="${LOG_DIR:-logs}"
+if [[ "$LOG_DIR" != /* ]]; then
+    LOG_DIR="$ROOT_DIR/langchain4j/$LOG_DIR"
+fi
+mkdir -p "$LOG_DIR"
+export LOG_DIR
+
 echo "Starting LangChain4j harness with $ENV_FILE"
 echo "Workspace: $WORKSPACE"
 cd "$WORKSPACE"

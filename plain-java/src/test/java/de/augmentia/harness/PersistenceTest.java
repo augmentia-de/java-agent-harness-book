@@ -1,5 +1,6 @@
 package de.augmentia.harness;
 
+import de.augmentia.harness.core.HarnessEvent;
 import de.augmentia.harness.session.Inbox;
 import de.augmentia.harness.session.Session;
 import de.augmentia.harness.session.SqliteSessionStore;
@@ -49,6 +50,25 @@ class PersistenceTest {
         store.revert("s1");
 
         assertEquals("v1", store.load("s1").orElseThrow().messages().getFirst().get("content"));
+    }
+
+    @Test
+    void auditEventsAreStoredAndDeletedWithSession(@TempDir Path tempDir) {
+        SqliteSessionStore store = new SqliteSessionStore(tempDir.resolve("sessions.db"));
+        store.save(new Session("s1", "One", messages("a"), 1L, 1L));
+
+        store.appendEvent(new HarnessEvent(1L, "trace-1", "span-1", "s1", 1,
+                "tool_call", "bash", 12, "ok", ""));
+        store.appendEvent(new HarnessEvent(2L, "trace-1", "span-2", "s1", 2,
+                "model_call", "", 34, "error", "RetryableException"));
+
+        List<HarnessEvent> events = store.listEvents(10);
+        assertEquals(2, events.size());
+        assertEquals("model_call", events.getFirst().type());
+        assertEquals("trace-1", events.getFirst().traceId());
+
+        store.delete("s1");
+        assertTrue(store.listEvents(10).isEmpty());
     }
 
     @Test

@@ -19,7 +19,7 @@
 |---|---|
 | `LangChain4jModelTest` | Adapter, ToolSpecification-Konvertierung, Streaming, Fehler |
 | `ToolsTest` | Tool-Surface, Fehler, Truncation |
-| `MinimalHarnessTest` | Loop, Limits, Retry, Compaction, Stuck, Permission |
+| `MinimalHarnessTest` | Loop, Limits, Retry, Compaction, Stuck, Permission, Audit-Events |
 | `RetryTest` | Nicht-retrybare Fehler und Error-as-Observation |
 | `LimitsTest` | Turns, Kosten, Compaction |
 | `StuckTest` | Stuck-Detection und Malformed-Handling |
@@ -27,10 +27,10 @@
 | `ContextDiscoveryTest` | AGENTS.md und Git-Root-Grenze |
 | `PermissionGateTest` | PLAN/DEFAULT/YOLO |
 | `ApprovalTest` | Approval-Hash und Pending-Freigaben |
-| `PersistenceTest` | SQLite, Snapshots, Inbox |
+| `PersistenceTest` | SQLite, Snapshots, Inbox, Audit-Events |
 | `McpClientTest` | JSON-RPC und Trust-Tiers |
 | `SubAgentTest` | eigener Kontext, Allowlist, Parallelität |
-| `IntegrationTest` | HTTP-Endpunkte mit echtem Server |
+| `IntegrationTest` | HTTP-Endpunkte inkl. `/api/events` |
 | `AppConfigTest` | Properties und Konfigurationsdefaults |
 
 ## Metriken

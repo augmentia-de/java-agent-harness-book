@@ -40,4 +40,7 @@
   paths remain possible.
 - `bash` runs without a sandbox.
 - SQLite is not encrypted.
+- Audit events contain metadata only; sessions/snapshots still contain raw
+  content and tool outputs and are not encrypted.
+
 - Prompt injection can still lead to unwanted but approval-gated tool calls.

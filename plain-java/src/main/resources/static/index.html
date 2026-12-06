@@ -149,6 +149,8 @@
             <h2>Status</h2>
             <div class="row"><span>State</span><span class="value" id="prop-state">idle</span></div>
             <div class="row"><span>Messages</span><span class="value" id="prop-messages">0</span></div>
+            <div class="row"><span>Session</span><span class="value mono" id="prop-session">-</span></div>
+            <div class="row"><span>Trace</span><span class="value mono" id="prop-trace">-</span></div>
             <div class="row"><span>Retries</span><span class="value" id="prop-retries">0</span></div>
             <div class="row"><span>Malformed</span><span class="value" id="prop-stuck">0</span></div>
             <div class="row"><span>Last error</span><span class="value" id="prop-last-error">-</span></div>
@@ -156,6 +158,11 @@
                 <button class="secondary small" id="reset-button">Reset</button>
                 <button class="secondary small" id="compact-button">Compact</button>
             </div>
+        </div>
+
+        <div class="card">
+            <h2>Audit Events</h2>
+            <ul class="list" id="event-list"><li><span class="title">No events</span></li></ul>
         </div>
 
         <div class="card">
@@ -272,6 +279,8 @@ async function refreshProperties() {
         setText('prop-compact', p.compactAt);
         setText('prop-state', p.state);
         setText('prop-messages', p.messages);
+        setText('prop-session', p.sessionId);
+        setText('prop-trace', p.traceId);
         setText('prop-retries', p.lastRetries);
         setText('prop-stuck', p.stuck);
         setText('prop-last-error', p.lastError || '-');
@@ -284,6 +293,29 @@ async function refreshProperties() {
     } catch (e) {
         setText('prop-state', 'error');
     }
+}
+
+async function refreshEvents() {
+    try {
+        const data = await api('/api/events?limit=5');
+        const list = document.getElementById('event-list');
+        list.innerHTML = '';
+        if (!data.events || data.events.length === 0) {
+            const li = document.createElement('li');
+            li.textContent = 'No events';
+            list.appendChild(li);
+            return;
+        }
+        for (const event of data.events) {
+            const li = document.createElement('li');
+            const title = document.createElement('span');
+            title.className = 'title mono';
+            title.textContent = event.type + (event.toolName ? ' · ' + event.toolName : '')
+                + ' · ' + event.durationMs + 'ms · ' + event.status;
+            li.appendChild(title);
+            list.appendChild(li);
+        }
+    } catch (e) { /* ignore */ }
 }
 
 async function refreshContext() {
@@ -454,6 +486,7 @@ async function send() {
     statusEl.textContent = 'Ready';
     stopApprovalPolling();
     await refreshProperties();
+    await refreshEvents();
     await refreshSessions();
 }
 
@@ -563,11 +596,13 @@ document.getElementById('approval-allow').addEventListener('click', () => decide
 document.getElementById('approval-deny').addEventListener('click', () => decideApproval(false));
 
 refreshProperties();
+refreshEvents();
 refreshContext();
 refreshSessions();
 refreshMcp();
 setInterval(refreshProperties, 3000);
 setInterval(refreshMcp, 5000);
+setInterval(refreshEvents, 5000);
 </script>
 </body>
 </html>

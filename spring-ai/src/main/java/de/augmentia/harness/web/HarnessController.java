@@ -9,7 +9,7 @@ import de.augmentia.harness.core.PermissionGate;
 import de.augmentia.harness.core.SubAgent;
 import de.augmentia.harness.mcp.McpClient;
 import de.augmentia.harness.session.Session;
-import de.augmentia.harness.session.SessionStore;
+import de.augmentia.harness.session.SqliteSessionStore;
 import de.augmentia.harness.tools.Tools;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -50,13 +50,13 @@ public class HarnessController {
     private final MinimalHarness harness;
     private final Tools tools;
     private final PendingApprovalStore approvals;
-    private final SessionStore sessions;
+    private final SqliteSessionStore sessions;
     private final SubAgent subAgent;
     private final List<Map<String, Object>> subAgentRuns = new CopyOnWriteArrayList<>();
 
     public HarnessController(Model model, AppConfig config, MinimalHarness harness,
                              Tools tools, PendingApprovalStore approvals,
-                             SessionStore sessions, SubAgent subAgent) {
+                             SqliteSessionStore sessions, SubAgent subAgent) {
         this.model = model;
         this.config = config;
         this.harness = harness;
@@ -84,6 +84,8 @@ public class HarnessController {
         result.put("permissionMode", harness.getPermissionMode());
         result.put("tools", tools.schemas().size());
         result.put("state", harness.getState());
+        result.put("sessionId", harness.getSessionId());
+        result.put("traceId", harness.getTraceId());
         result.put("turns", harness.getNTurns());
         result.put("cost", harness.getCost());
         result.put("tokens", harness.getTokens());
@@ -185,9 +187,14 @@ public class HarnessController {
     }
 
     /** Approval poll endpoint used by the permission dialog. */
+    /** Read-only audit events; metadata only, no prompts or tool outputs. */
+    @GetMapping("/api/events")
+    public Map<String, Object> events(@RequestParam(defaultValue = "50") int limit) {
+        return Map.of("events", sessions.listEvents(limit));
+    }
+
     @GetMapping("/api/approvals")
-    public Map<String, Object> pendingApprovals() {
-        return Map.of("pending", approvals.list());
+    public Map<String, Object> pendingApprovals() {        return Map.of("pending", approvals.list());
     }
 
     @PostMapping("/api/approvals/{id}/decide")
@@ -234,6 +241,9 @@ public class HarnessController {
                     now);
         }
         sessions.save(session);
+        synchronized (harness) {
+            harness.setSessionId(session.id());
+        }
         return session;
     }
 
@@ -243,6 +253,7 @@ public class HarnessController {
         Session session = getSession(id);
         synchronized (harness) {
             harness.setMessages(session.messages());
+            harness.setSessionId(session.id());
         }
         return session;
     }
@@ -268,6 +279,7 @@ public class HarnessController {
         Session session = getSession(id);
         synchronized (harness) {
             harness.setMessages(session.messages());
+            harness.setSessionId(session.id());
         }
         return session;
     }

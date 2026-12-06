@@ -194,6 +194,7 @@ CSS
 <li>[ ] IntegrationTest grün</li>
 <li>[ ] JaCoCo ≥80 % Coverage</li>
 <li>[ ] <code>mvn verify</code> grün</li>
+<li>[ ] Approval-E2E-Test grün; kein 60-s-Timeout nach Allow</li>
 </ul>
 <h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
 <div class="highlight"><pre><span></span><code>Du bist ein Coding Agent. Implementiere Kapitel 15A (Abschluss &amp; Härtung, LangChain4j-Variante).
@@ -204,12 +205,39 @@ AUFGABE:
 3. Erstelle IntegrationTest.java
 4. JaCoCo Plugin (≥80 % Coverage)
 5. README.md mit Quick Start
+6. Logging, Audit und Tracing wie in Kapitel 15:
+   - Logback-Dateilog in logs/harness.log, 1 MB Rotation, 10 Archive
+   - Approval-Timeout konfigurierbar; approval_wait/timeout/denied loggen
+   - events-Tabelle mit trace_id/span_id und Metadata-only
+   - GET /api/events?limit=50
+   - Session-/Trace-ID in der UI
+   - keine Prompts oder Tool-Ausgaben in events
 
 AKZEPTANZKRITERIEN:
 - Alle Kapitel 03A–14A implementiert
+- Audit-Events und Trace-IDs implementiert
 - mvn verify grün
 - Code-Kommentare auf Englisch
+
+Hinweis: Dies ist der erste Prompt. Der Approval-E2E-Test ist nicht
+enthalten; er wird in der Prompt-Erweiterung unten ergänzt.
 </code></pre></div>
+<h2 id="prompt-erweiterung-approval-test">Prompt-Erweiterung: Approval-E2E-Test</h2>
+<p>Der erste Prompt dieser Variante fordert Logging und Audit, aber keinen echten Approval-Klick. Die Thread-Starvation wird erst durch den <a href="Kapitel-12_Permission_Gate.html#prompt-erweiterung-approval">Prompt-Erweiterungs-Test aus Kapitel 12</a> und den Playwright-E2E-Test sichtbar. Übernimm beides unverändert.</p>
+<div class="highlight"><pre><span></span><code>PROMPT-ERWEITERUNG (nach Playwright-Test, zweiter Durchlauf):
+
+1. Approval-E2E-Test wie Kapitel 15:
+   - Dialog öffnen, "Allow" klicken
+   - POST /api/approvals/{id}/decide antwortet in &lt; 2 s mit 200
+   - Tool läuft; Log zeigt approval decision/approval_granted
+2. Regressionstest statusReadsStayResponsiveWhileApprovalIsPending.
+3. Keine 60-s-Wartezeit nach Allow.
+
+AKZEPTANZ:
+- E2E-Test grün
+- Regressionstest grün
+- mvn verify grün</code></pre></div>
+
 <div class="nav-bar"><a href="Kapitel-15_Abschluss_Haertung.html">← Kapitel 15 – Abschluss &amp; Härtung</a><a href="../index.html">Startseite</a><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html">Kapitel 15B – Abschluss &amp; Härtung (Spring AI) →</a></div>
 </div>
 </div>

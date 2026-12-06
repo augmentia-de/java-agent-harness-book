@@ -17,6 +17,7 @@ import de.augmentia.harness.web.ChatHandler;
 import de.augmentia.harness.web.ChatStreamHandler;
 import de.augmentia.harness.web.CompactHandler;
 import de.augmentia.harness.web.ContextHandler;
+import de.augmentia.harness.web.EventsHandler;
 import de.augmentia.harness.web.HealthHandler;
 import de.augmentia.harness.web.McpHandler;
 import de.augmentia.harness.web.PermissionModeHandler;
@@ -83,10 +84,12 @@ public class HarnessApplication {
         harness.setCwd(workspace);
 
         // Approval requests block the agent thread until the UI decides.
-        PendingApprovalStore approvals = new PendingApprovalStore(Duration.ofSeconds(60));
+        PendingApprovalStore approvals = new PendingApprovalStore(
+                Duration.ofMillis(config.approvalTimeoutMs()));
         harness.setApprovalHandler(approvals::await);
 
         SqliteSessionStore sessionStore = new SqliteSessionStore(resolveDbPath(config, workspace));
+        harness.setEventSink(sessionStore::appendEvent);
         DefaultSubAgent subAgent = new DefaultSubAgent(model, tools, config.maxTurns(), gate);
 
         // Longest-prefix matching makes /api/chat/stream win over /api/chat.
@@ -96,6 +99,7 @@ public class HarnessApplication {
         server.createContext("/api/chat/stream", new ChatStreamHandler(model));
         server.createContext("/api/chat", new ChatHandler(harness));
         server.createContext("/api/context", new ContextHandler(harness));
+        server.createContext("/api/events", new EventsHandler(sessionStore));
         server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
         server.createContext("/api/sessions", new SessionHandler(harness, sessionStore));
         server.createContext("/api/mcp", new McpHandler(tools));
