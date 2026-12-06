@@ -28,10 +28,23 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     elif [[ "$value" == \'*\' && "$value" == *\' ]]; then
         value="${value:1:${#value}-2}"
     fi
+    # Expand ${VAR} references from the current environment.
+    while [[ "$value" =~ \$\{([A-Za-z_][A-Za-z0-9_]*)\} ]]; do
+        var="${BASH_REMATCH[1]}"
+        value="${value//\$\{$var\}/${!var:-}}"
+    done
     if [[ -z "${!key:-}" ]]; then
         export "$key=$value"
     fi
 done < "$ENV_FILE"
+
+# Keep the OpenRouter and OpenAI key variables in sync for all adapters.
+if [[ -z "${OPENAI_API_KEY:-}" && -n "${OPENROUTER_API_KEY:-}" ]]; then
+    export OPENAI_API_KEY="$OPENROUTER_API_KEY"
+fi
+if [[ -z "${OPENROUTER_API_KEY:-}" && -n "${OPENAI_API_KEY:-}" ]]; then
+    export OPENROUTER_API_KEY="$OPENAI_API_KEY"
+fi
 
 WORKSPACE="${AGENT_WORKSPACE:-workspace}"
 if [[ "$WORKSPACE" != /* ]]; then

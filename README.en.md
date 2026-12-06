@@ -16,8 +16,14 @@ agent prompts of its chapters.
 
 ## Quick Start
 
-Shared runtime settings live in `.env` (LLM settings are intentionally not set;
-without them the harness uses `FakeModel`). `.env.example` is the complete
+Shared runtime settings live in `.env`; it is preconfigured for **OpenRouter**
+(model `baidu/ernie-5.5-flash-preview:free`). Set the key in your shell:
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+```
+
+Without a key the harness uses `FakeModel`. `.env.example` is the complete
 template including the LLM block.
 
 ```bash

@@ -16,9 +16,16 @@ Coding-Agent-Prompts der jeweiligen Kapitel.
 
 ## Schnellstart
 
-Die gemeinsamen Laufzeitwerte stehen in `.env` (LLM-Settings absichtlich nicht
-gesetzt; ohne sie läuft das Harness mit `FakeModel`). `.env.example` ist die
-vollständige Vorlage inklusive LLM-Block.
+Die gemeinsamen Laufzeitwerte stehen in `.env`; sie ist auf **OpenRouter**
+vorbereitet (Modell `baidu/ernie-5.5-flash-preview:free`). Setze den Key in der
+Shell:
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+```
+
+Ohne Key läuft das Harness mit `FakeModel`. `.env.example` ist die vollständige
+Vorlage inklusive LLM-Block.
 
 ```bash
 ./start-plain-java.sh
