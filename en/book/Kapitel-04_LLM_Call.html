@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Chapter 04 – LLM Call (Minimal) – My Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 My Java Coding Agent</a>
+<div class="part-title">Part I: Theory</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> How LLMs work</a></li>
+<li><a href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agent architecture</a></li>
+</ul>
+<div class="part-title">Part II: Setup &amp; LLM Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Project setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Project setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Project setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM Call (Spring AI)</a></li>
+<li><a class="active" href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chat window (left) + Property Panel (right)</a></li>
+</ul>
+<div class="part-title">Part III: Tools &amp; Agent Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Context Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Contextual Discovery (Spring AI)</a></li>
+<li><a href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Contextual discovery</a></li>
+</ul>
+<div class="part-title">Part IV: Hardening</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Error Handling &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Error Handling &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Error handling &amp; retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck detection &amp; malformed handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck detection &amp; malformed handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck detection &amp; malformed handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Part V: Extensions</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistence (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistence (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistence</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagents (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagents (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagents</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Termination &amp; Hardening (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Graduation &amp; Hardening (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Finishing &amp; Curing</a></li>
+</ul>
+<div class="part-title">Part VI: Framework Examples</div>
+<ul>
+<li><a href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Memory, RAG and knowledge access</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j examples</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI examples</a></li>
+</ul>
+<div class="part-title">Documents</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Table of Contents</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Learning path</a></li>
+<li><a href="../Glossar.html">Glossary</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Chapter 04 – LLM Call (Minimal)</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">My Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><a href="../../de/book/Kapitel-04_LLM_Call.html">Deutsch</a> | <strong>English</strong></span></div>
+<div class="content">
+<h1 id="kapitel-04-llm-call-minimal">Chapter 04 – LLM Call (Minimal)</h1>
+<h2 id="lernziele">Learning objectives</h2>
+<ul>
+<li>Apply the basic concepts from Chapter 00 and that <code>Model</code>-Define interface as port.</li>
+<li>An OpenAI adapter and a <code>FakeModel</code> for deterministic testing.</li>
+<li>You can alternatively implement the same step with LangChain4j and Spring AI.</li>
+<li>Understand how an HTTP call to an LLM is structured and how the response is processed.</li>
+</ul>
+<h2 id="theorie">Theory</h2>
+<h3 id="grundlagen-siehe-kapitel-00">Basics: see Chapter 00</h3>
+<p>The six basic concepts - language model, tokenization, context window, reasoning, quantization, local/cloud - are in <strong>Chapter 00 (How LLMs Work)</strong> explained in detail. The short version is sufficient for this chapter:</p>
+<ul>
+<li><strong>Language model:</strong> calculates a distribution over the next token from tokens; Inference does not change weights.</li>
+<li><strong>Tokenization:</strong> Text is tokenized; Token counting determines cost and context consumption.</li>
+<li><strong>Context window:</strong> maximum amount of tokens per call (input + output); Budgeting is mandatory.</li>
+<li><strong>Reasoning:</strong> additional intermediate steps for complex tasks; higher token consumption.</li>
+<li><strong>Quantization:</strong> fewer bits per weight; saves memory, can cost quality.</li>
+<li><strong>Local/Cloud:</strong> Decision based on data classification, latency and budget.</li>
+</ul>
+<p><strong>Important for implementation:</strong> The model is an interchangeable building block. The security boundaries and responsibility for validation/authorization lie with the host (Chapter 02).</p>
+<h3 id="das-portadapter-pattern">The port/adapter pattern</h3>
+<p>This <code>Model</code>-Interface is the <strong>Port</strong>. All other components (agent loop, tools, UI) depend on this. Without a fixed interface you cannot test or exchange. The implementations (<code>OpenAiModel</code>, <code>FakeModel</code>, later <code>OllamaModel</code>) are the <strong>Adapters</strong>.</p>
+<h3 id="wie-funktioniert-ein-llm-aufruf-uber-http">How does an LLM call work over HTTP?</h3>
+<p>Before we write code, let's understand what actually happens when an LLM is called. An LLM call is, at its core, a <strong>HTTP POST request</strong> with a JSON body. No magic, no magic – just HTTP.</p>
+<h4 id="der-request-methode-url-headers-body">The request: method, URL, headers, body</h4>
+<div class="highlight"><pre><span></span><code>POST /chat/completions HTTP/1.1
+Host: api.openai.com
+Content-Type: application/json
+Authorization: Bearer sk-...
+</code></pre></div>
+<p>Three things are important:</p>
+<ol>
+<li><strong>Method:</strong> <code>POST</code> – because we send data (the prompt) to the server.</li>
+<li><strong>URL:</strong> <code>/chat/completions</code> – the default endpoint for chat completions. Almost all providers (OpenAI, Azure, local servers like Ollama) support this path.</li>
+<li><strong>Headers:</strong></li>
+<li><code>Content-Type: application/json</code> – the body is JSON.</li>
+<li><code>Authorization: Bearer &lt;API-Key&gt;</code> – Authentication. Without a valid key the server gives <code>401 Unauthorized</code> back.</li>
+</ol>
+<h4 id="der-request-body-die-nachrichten">The request body: the messages</h4>
+<p>The body is a JSON object with at least two fields:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"system"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Du bist ein hilfreicher Assistent."</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Was ist Java?"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>What do the fields mean?</strong></p>
+<ul>
+<li><strong><code>model</code></strong>: Which model should answer? (<code>gpt-4o-mini</code>, <code>gpt-4o</code>, <code>claude-3-sonnet</code>, ...). The name is provider specific.</li>
+<li><strong><code>messages</code></strong>: The conversation as a list of messages. Each message has:</li>
+<li><strong><code>role</code></strong>: Who is speaking?<ul>
+<li><code>system</code> – System prompt (instructions to the model, e.g. “You are a coding agent”).</li>
+<li><code>user</code> – The user’s input.</li>
+<li><code>assistant</code> – The model’s response (sent in subsequent calls to retain context).</li>
+<li><code>tool</code> – The result of a tool call (becomes relevant in Chapter 06+).</li>
+</ul>
+</li>
+<li><strong><code>content</code></strong>: The actual text.</li>
+</ul>
+<p><strong>Optional: send tools along</strong></p>
+<p>If the agent should use tools, these will be sent in the request:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="err">...</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"function"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"function"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_file"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Read a file from the filesystem"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"parameters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"File path"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"path"</span><span class="p">]</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"tool_choice"</span><span class="p">:</span><span class="w"> </span><span class="s2">"auto"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The model can then respond in its response <code>tool_calls</code> return, instead of (or in addition to) text. Chapter 06 explains this in detail.</p>
+<h4 id="die-response-was-der-server-zuruckgibt">The Response: What the server returns</h4>
+<p>If successful (<code>200 OK</code>), the response looks like this:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chatcmpl-abc123"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chat.completion"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created"</span><span class="p">:</span><span class="w"> </span><span class="mi">1700000000</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"choices"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"index"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Java ist eine objektorientierte Programmiersprache..."</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"finish_reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stop"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"usage"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"prompt_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"completion_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"total_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">67</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>What do the fields mean?</strong></p>
+<ul>
+<li><strong><code>choices</code></strong>: List of answers (usually one). Each Choice contains:</li>
+<li><strong><code>message.role</code></strong>: <code>assistant</code> (the model answers).</li>
+<li><strong><code>message.content</code></strong>: The text of the answer.</li>
+<li><strong><code>message.tool_calls</code></strong>: If the model wants to call a tool (array of tool calls with <code>id</code>, <code>function.name</code>, <code>function.arguments</code>).</li>
+<li><strong><code>finish_reason</code></strong>: Why did the model stop?<ul>
+<li><code>stop</code> – normal answer (model is finished).</li>
+<li><code>tool_calls</code> – Model wants to call a tool.</li>
+<li><code>length</code> – Token limit reached (answer truncated).</li>
+</ul>
+</li>
+<li><strong><code>usage</code></strong>: Token consumption:</li>
+<li><code>prompt_tokens</code>: Tokens in input (prompt + history).</li>
+<li><code>completion_tokens</code>: tokens in the response.</li>
+<li><code>total_tokens</code>: sum.</li>
+<li><strong><code>id</code></strong>: Unique ID of the call (for debugging/logging).</li>
+</ul>
+<h4 id="fehler-was-kann-schiefgehen">Error: What can go wrong?</h4>
+<table>
+<thead>
+<tr>
+<th>HTTP status</th>
+<th>Meaning</th>
+<th>Typical cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>401 Unauthorized</code></td>
+<td>Invalid/missing API key</td>
+<td>Key wrong or not set</td>
+</tr>
+<tr>
+<td><code>404 Not Found</code></td>
+<td>Model or endpoint not found</td>
+<td>Incorrect model name or URL</td>
+</tr>
+<tr>
+<td><code>429 Too Many Requests</code></td>
+<td>Rate limit reached</td>
+<td>Too many requests per minute</td>
+</tr>
+<tr>
+<td><code>500 Internal Server Error</code></td>
+<td>Server error</td>
+<td>Provider problem, try later</td>
+</tr>
+<tr>
+<td><code>503 Service Unavailable</code></td>
+<td>Server overloaded</td>
+<td>Temporary, retry with backoff</td>
+</tr>
+</tbody>
+</table>
+<p>In the case of HTTP errors, the response often contains JSON <code>error.message</code> and <code>error.type</code>. Chapter 09 covers how to handle these errors robustly.</p>
+<h4 id="streaming-token-fur-token">Streaming: token for token</h4>
+<p>Instead of waiting for the entire answer, you can <code>stream: true</code> put. The server then sends <strong>Server Sent Events (SSE)</strong>: a sequence of <code>data:</code>lines, each with a small JSON fragment (delta):</p>
+<div class="highlight"><pre><span></span><code>data: {"choices":[{"delta":{"content":"Java"},"index":0}]}
+
+data: {"choices":[{"delta":{"content":" ist"},"index":0}]}
+
+data: {"choices":[{"delta":{"content":" eine"},"index":0}]}
+
+data: [DONE]
+</code></pre></div>
+<p>Each fragment contains a <code>delta.content</code> (a token or word). The client collects the fragments and displays them one by one. Chapter 13 covers streaming in detail.</p>
+<h4 id="zusammenfassung-der-aufruf-in-einem-satz">Summary: The call in one sentence</h4>
+<blockquote>
+<p>An LLM call is an HTTP POST with JSON body (<code>model</code> + <code>messages</code>), which returns a JSON response (<code>choices[0].message.content</code> + <code>usage</code>) returns. Tools are sent as a schema and can be included in the response as <code>tool_calls</code> come back.</p>
+</blockquote>
+<h3 id="das-portadapter-pattern_1">The port/adapter pattern</h3>
+<p>This <code>Model</code>-Interface is the <strong>Port</strong>. All other components (agent loop, tools, UI) depend on this. Without a fixed interface you cannot test or exchange. The implementations (<code>OpenAiModel</code>, <code>FakeModel</code>, later <code>OllamaModel</code>) are the <strong>Adapters</strong>.</p>
+<h2 id="http-aufruf-als-sequenzdiagramm">HTTP call as a sequence diagram</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant H as Host (Java)
+    participant L as LLM server
+    H-&gt;&gt;L: POST /chat/completions (JSON: model, messages, tools)
+    L--&gt;&gt;H: 200 OK (JSON: choices, usage)
+    Note over H: parseResponse(body)
+    Note over H: content, toolCalls, tokens, cost
+</div>
+<h3 id="modell-adapter-als-portadapter-pattern">Model adapter as port/adapter pattern</h3>
+<div class="mermaid">
+flowchart LR
+    Port[Model interface] --&gt; OA[OpenAiModel]
+    Port --&gt; FK[Fake model]
+    Port --&gt; OL[OllamaModel]
+    OA --&gt; HTTP[HTTP client]
+    FK --&gt; STATIC[Deterministic answers]
+</div>
+<h2 id="implementierung">Implementation</h2>
+<h3 id="schritt-41-model-interface-definieren">Step 4.1 – Define model interface</h3>
+<p><strong>File: <code>src/main/java/de/augmentia/harness/core/Model.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Provider abstraction: protocol/interface for LLM completion.</span>
+<span class="cm"> * All model providers (OpenAI, Ollama, Fake) implement this interface.</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">Model</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Response</span><span class="w"> </span><span class="nf">complete</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">messages</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">tools</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kd">record</span> <span class="nc">Response</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ToolCall</span><span class="o">&gt;</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">,</span>
+<span class="w">                    </span><span class="kt">int</span><span class="w"> </span><span class="n">tokens</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">cost</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">Response</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">content</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">content</span><span class="p">;</span>
+<span class="w">            </span><span class="n">toolCalls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">toolCalls</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">toolCalls</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">record</span> <span class="nc">ToolCall</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-42-openai-adapter-implementieren">Step 4.2 – Implement OpenAI adapter</h3>
+<p><strong>File: <code>src/main/java/de/augmentia/harness/model/OpenAiModel.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.model</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.fasterxml.jackson.databind.JsonNode</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.fasterxml.jackson.databind.ObjectMapper</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">de.augmentia.harness.core.Model</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.URI</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.http.HttpClient</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.http.HttpRequest</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.http.HttpResponse</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.Duration</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.ArrayList</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.LinkedHashMap</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">OpenAiModel</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ObjectMapper</span><span class="w"> </span><span class="n">MAPPER</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ObjectMapper</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">apiKey</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">model</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">HttpClient</span><span class="w"> </span><span class="n">client</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">OpenAiModel</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">apiKey</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">apiKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">apiKey</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">model</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">baseUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">.</span><span class="na">endsWith</span><span class="p">(</span><span class="s">"/"</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">.</span><span class="na">substring</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">.</span><span class="na">length</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">baseUrl</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HttpClient</span><span class="p">.</span><span class="na">newBuilder</span><span class="p">().</span><span class="na">connectTimeout</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">10</span><span class="p">)).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Response</span><span class="w"> </span><span class="nf">complete</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">messages</span><span class="p">,</span>
+<span class="w">                            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">tools</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">request</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">LinkedHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">request</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"model"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">);</span>
+<span class="w">        </span><span class="n">request</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"messages"</span><span class="p">,</span><span class="w"> </span><span class="n">messages</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tools</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">tools</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">request</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"tools"</span><span class="p">,</span><span class="w"> </span><span class="n">tools</span><span class="p">);</span>
+<span class="w">            </span><span class="n">request</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"tool_choice"</span><span class="p">,</span><span class="w"> </span><span class="s">"auto"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">body</span><span class="p">;</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MAPPER</span><span class="p">.</span><span class="na">writeValueAsString</span><span class="p">(</span><span class="n">request</span><span class="p">);</span>
+<span class="w">            </span><span class="n">HttpRequest</span><span class="w"> </span><span class="n">httpRequest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HttpRequest</span><span class="p">.</span><span class="na">newBuilder</span><span class="p">(</span><span class="n">URI</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">baseUrl</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"/chat/completions"</span><span class="p">))</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">header</span><span class="p">(</span><span class="s">"Content-Type"</span><span class="p">,</span><span class="w"> </span><span class="s">"application/json"</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">header</span><span class="p">(</span><span class="s">"Authorization"</span><span class="p">,</span><span class="w"> </span><span class="s">"Bearer "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">apiKey</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">60</span><span class="p">))</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">POST</span><span class="p">(</span><span class="n">HttpRequest</span><span class="p">.</span><span class="na">BodyPublishers</span><span class="p">.</span><span class="na">ofString</span><span class="p">(</span><span class="n">json</span><span class="p">))</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">build</span><span class="p">();</span>
+<span class="w">            </span><span class="n">HttpResponse</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">client</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">httpRequest</span><span class="p">,</span><span class="w"> </span><span class="n">HttpResponse</span><span class="p">.</span><span class="na">BodyHandlers</span><span class="p">.</span><span class="na">ofString</span><span class="p">());</span>
+<span class="w">            </span><span class="c1">// Fehlerklassifikation (Kapitel 09 mappt diese Codes auf Exceptions):</span>
+<span class="w">            </span><span class="c1">//   400/401/403/404             -&gt; NonRetryableException (Konfiguration/Auth)</span>
+<span class="w">            </span><span class="c1">//   408/429/500/502/503/504     -&gt; RetryableException (temporär)</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">response</span><span class="p">.</span><span class="na">statusCode</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">400</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span>
+<span class="w">                        </span><span class="s">"LLM request failed with HTTP "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">response</span><span class="p">.</span><span class="na">body</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">response</span><span class="p">.</span><span class="na">body</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IllegalStateException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">e</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"LLM request failed: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getMessage</span><span class="p">(),</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">body</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="na">isBlank</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"LLM returned an empty response body"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">parseResponse</span><span class="p">(</span><span class="n">body</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Response</span><span class="w"> </span><span class="nf">parseResponse</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">JsonNode</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MAPPER</span><span class="p">.</span><span class="na">readTree</span><span class="p">(</span><span class="n">body</span><span class="p">);</span>
+<span class="w">            </span><span class="n">JsonNode</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"choices"</span><span class="p">).</span><span class="na">path</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="na">path</span><span class="p">(</span><span class="s">"message"</span><span class="p">);</span>
+
+<span class="w">            </span><span class="c1">// Null-sichere, typisierte Zugriffe statt unsicherer Map-Casts.</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"content"</span><span class="p">).</span><span class="na">asText</span><span class="p">(</span><span class="s">""</span><span class="p">);</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ToolCall</span><span class="o">&gt;</span><span class="w"> </span><span class="n">toolCalls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">JsonNode</span><span class="w"> </span><span class="n">tc</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"tool_calls"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">JsonNode</span><span class="w"> </span><span class="n">function</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tc</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"function"</span><span class="p">);</span>
+<span class="w">                </span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tc</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"id"</span><span class="p">).</span><span class="na">asText</span><span class="p">();</span>
+<span class="w">                </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">function</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"name"</span><span class="p">).</span><span class="na">asText</span><span class="p">();</span>
+<span class="w">                </span><span class="n">String</span><span class="w"> </span><span class="n">argsJson</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">function</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"arguments"</span><span class="p">).</span><span class="na">asText</span><span class="p">(</span><span class="s">"{}"</span><span class="p">);</span>
+<span class="w">                </span><span class="n">toolCalls</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ToolCall</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">parseJson</span><span class="p">(</span><span class="n">argsJson</span><span class="p">)));</span>
+<span class="w">            </span><span class="p">}</span>
+
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">tokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"usage"</span><span class="p">).</span><span class="na">path</span><span class="p">(</span><span class="s">"total_tokens"</span><span class="p">).</span><span class="na">asInt</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">cost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="c1">// Kostenberechnung modellabhängig</span>
+
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Response</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">,</span><span class="w"> </span><span class="n">tokens</span><span class="p">,</span><span class="w"> </span><span class="n">cost</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"Could not parse LLM response: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">body</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@SuppressWarnings</span><span class="p">(</span><span class="s">"unchecked"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">parseJson</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">json</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">MAPPER</span><span class="p">.</span><span class="na">readValue</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"raw"</span><span class="p">,</span><span class="w"> </span><span class="n">json</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<blockquote><p><strong>Java perspective – typed JSON:</strong> <code>(int) map.get("total_tokens")</code> is an unchecked cast. Delivered by the server <code>Long</code>, <code>Double</code> or <code>null</code>, there is one at runtime <code>ClassCastException</code> or <code>NullPointerException</code>. <code>JsonNode.path(...).asInt(0)</code> is null-safe and type-tolerant; Missing fields get a defined default.</p></blockquote>
+<h3 id="schritt-43-fakemodel-fur-tests-mock">Step 4.3 – FakeModel for testing (mock)</h3>
+<p><strong>File: <code>src/main/java/de/augmentia/harness/model/FakeModel.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.model</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">de.augmentia.harness.core.Model</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.ArrayList</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Deterministisches Test-Double für das {@link Model}-Interface.</span>
+<span class="cm"> *</span>
+<span class="cm"> * &lt;p&gt;Das Test-Double unterstützt von Anfang an alle Formen, die in späteren</span>
+<span class="cm"> * Kapiteln benötigt werden:&lt;/p&gt;</span>
+<span class="cm"> * &lt;ul&gt;</span>
+<span class="cm"> *   &lt;li&gt;reine Text-Antworten ({@code List&lt;String&gt;} oder {@code enqueue(String)}),&lt;/li&gt;</span>
+<span class="cm"> *   &lt;li&gt;Antworten mit Tool-Calls ({@code List&lt;List&lt;ToolCall&gt;&gt;}),&lt;/li&gt;</span>
+<span class="cm"> *   &lt;li&gt;vollständige {@link Response}-Objekte inklusive Tokens/Kosten,&lt;/li&gt;</span>
+<span class="cm"> *   &lt;li&gt;Streaming über {@code stream(...)} ab Kapitel 13.&lt;/li&gt;</span>
+<span class="cm"> * &lt;/ul&gt;</span>
+<span class="cm"> *</span>
+<span class="cm"> * &lt;p&gt;Ist die konfigurierte Sequenz erschöpft, wird die letzte Antwort</span>
+<span class="cm"> * wiederholt. Ohne Konfiguration liefert das Modell eine leere</span>
+<span class="cm"> * Standardantwort.&lt;/p&gt;</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">FakeModel</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">contents</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">ToolCall</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Response</span><span class="o">&gt;</span><span class="w"> </span><span class="n">queued</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">FakeModel</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">FakeModel</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">contents</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">(</span><span class="n">contents</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">FakeModel</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">contents</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">ToolCall</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">contents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">contents</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">contents</span><span class="p">);</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">toolCalls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">toolCalls</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">toolCalls</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Hängt vollständige Antworten an die Sequenz an (fluent API). */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">FakeModel</span><span class="w"> </span><span class="nf">enqueue</span><span class="p">(</span><span class="n">Response</span><span class="p">...</span><span class="w"> </span><span class="n">responses</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">responses</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">queued</span><span class="p">.</span><span class="na">addAll</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">responses</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Hängt eine reine Text-Antwort an. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">FakeModel</span><span class="w"> </span><span class="nf">enqueue</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">content</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">enqueue</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Response</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Setzt den Zähler zurück, damit die Sequenz erneut abgespielt wird. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">reset</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Anzahl der bisherigen Aufrufe seit dem letzten {@link #reset()}. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">getTurn</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">index</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Response</span><span class="w"> </span><span class="nf">complete</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">messages</span><span class="p">,</span>
+<span class="w">                            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">tools</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">index</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">queued</span><span class="p">.</span><span class="na">size</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">queued</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">index</span><span class="o">++</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">contents</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Response</span><span class="p">(</span><span class="s">"Fake response"</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">contents</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">Math</span><span class="p">.</span><span class="na">min</span><span class="p">(</span><span class="n">index</span><span class="p">,</span><span class="w"> </span><span class="n">contents</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ToolCall</span><span class="o">&gt;</span><span class="w"> </span><span class="n">calls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">toolCalls</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">index</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">();</span>
+<span class="w">        </span><span class="n">index</span><span class="o">++</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Response</span><span class="p">(</span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">calls</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-44-erster-aufruf-testen">Step 4.4 – Test the first call</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FakeModel</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="s">"World"</span><span class="p">));</span>
+<span class="n">Response</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="na">complete</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"role"</span><span class="p">,</span><span class="w"> </span><span class="s">"user"</span><span class="p">,</span><span class="w"> </span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="s">"Hi"</span><span class="p">)),</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">());</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="n">r1</span><span class="p">.</span><span class="na">content</span><span class="p">());</span>
+</code></pre></div>
+<h2 id="code-review-zusammenfassung">Code review (summary)</h2>
+<p>The above implementation shows:</p>
+<ol>
+<li><strong>Model interface</strong> as port: <code>complete(messages, tools) → Response</code>. All providers implement this interface.</li>
+<li><strong>OpenAiModel</strong> as an adapter: Builds the JSON request, sends it via <code>HttpClient</code>, parses the JSON response. Errors are reported as <code>IllegalStateException</code> thrown.</li>
+<li><strong>Fake model</strong> as test double: Returns predetermined answers, not an HTTP call. Deterministic and fast.</li>
+<li><strong>Response record</strong> with <code>content</code>, <code>toolCalls</code>, <code>tokens</code>, <code>cost</code> – all the information the agent loop needs.</li>
+</ol>
+<h2 id="tests">Tests</h2>
+<div class="highlight"><pre><span></span><code><span class="kd">class</span> <span class="nc">ModelTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">fakeModelReturnsConfiguredResponses</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">FakeModel</span><span class="w"> </span><span class="n">fake</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FakeModel</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="s">"World"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="n">fake</span><span class="p">.</span><span class="na">complete</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">()).</span><span class="na">content</span><span class="p">());</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"World"</span><span class="p">,</span><span class="w"> </span><span class="n">fake</span><span class="p">.</span><span class="na">complete</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">()).</span><span class="na">content</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">openAiModelParsesResponse</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Test mit lokalem HTTP-Stub (com.sun.net.httpserver.HttpServer)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="abnahmekriterium">Acceptance criterion</h2>
+<ul>
+<li>[ ] <code>Model</code>-Interface defined</li>
+<li>[ ] <code>OpenAiModel</code> implemented (HttpClient)</li>
+<li>[ ] <code>FakeModel</code> implemented</li>
+<li>[ ] Unit tests green</li>
+<li>[ ] No Spring dependency</li>
+</ul>
+<h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
+<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 04 (LLM-Call) für das Agent-Harness-Projekt.
+
+AUFGABE:
+1. Erstelle Model.java in core/ mit:
+   - Interface: complete(messages, tools) → Response
+   - Record Response(content, toolCalls, tokens, cost)
+   - Record ToolCall(id, name, args)
+
+2. Erstelle OpenAiModel.java in model/:
+   - Konstruktor: OpenAiModel(String apiKey, String model, String baseUrl)
+   - HttpClient-basierter Adapter (JDK, kein WebClient)
+   - POST /chat/completions mit JSON-Body
+   - Response-Parsing mit JsonNode: root.path("usage").path("total_tokens").asInt(0)
+   - Keine unsicheren Casts wie (int) usage.getOrDefault(...)
+   - Kommentar: 400/401/403/404 = non-retryable, 408/429/5xx = retryable
+
+3. Erstelle FakeModel.java in model/:
+   - Deterministischer Mock für Tests
+   - Konstruktoren: FakeModel(), FakeModel(List&lt;String&gt;), FakeModel(List&lt;String&gt;, List&lt;List&lt;ToolCall&gt;&gt;)
+   - enqueue(Response...), enqueue(String), reset(), getTurn()
+   - stream(...) ergänzt Kapitel 13
+
+4. Erstelle ModelTest.java mit Tests für FakeModel und OpenAiModel (Stub)
+
+AKZEPTANZKRITERIEN:
+- Model-Interface definiert
+- OpenAiModel implementiert (HttpClient)
+- FakeModel implementiert
+- Unit-Tests grün
+- Keine Spring-Abhängigkeit
+- Code-Kommentare auf Englisch
+</code></pre></div>
+<div class="nav-bar"><a href="Kapitel-04B_LLM_Call_SpringAI.html">← Chapter 04B – LLM Call (Spring AI)</a><a href="../index.html">Home page</a><a href="Kapitel-05A_UI_LangChain4j.html">Chapter 05A – UI (LangChain4j) →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

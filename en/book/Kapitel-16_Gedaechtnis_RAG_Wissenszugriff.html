@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Chapter 16 - Memory, RAG and Knowledge Access - My Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 My Java Coding Agent</a>
+<div class="part-title">Part I: Theory</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> How LLMs work</a></li>
+<li><a href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agent architecture</a></li>
+</ul>
+<div class="part-title">Part II: Setup &amp; LLM Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Project setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Project setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Project setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM Call (Spring AI)</a></li>
+<li><a href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chat window (left) + Property Panel (right)</a></li>
+</ul>
+<div class="part-title">Part III: Tools &amp; Agent Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Context Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Contextual Discovery (Spring AI)</a></li>
+<li><a href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Contextual discovery</a></li>
+</ul>
+<div class="part-title">Part IV: Hardening</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Error Handling &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Error Handling &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Error handling &amp; retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck detection &amp; malformed handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck detection &amp; malformed handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck detection &amp; malformed handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Part V: Extensions</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistence (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistence (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistence</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagents (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagents (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagents</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Termination &amp; Hardening (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Graduation &amp; Hardening (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Finishing &amp; Curing</a></li>
+</ul>
+<div class="part-title">Part VI: Framework Examples</div>
+<ul>
+<li><a class="active" href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Memory, RAG and knowledge access</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j examples</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI examples</a></li>
+</ul>
+<div class="part-title">Documents</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Table of Contents</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Learning path</a></li>
+<li><a href="../Glossar.html">Glossary</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Chapter 16 – Memory, RAG and knowledge access</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">My Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><a href="../../de/book/Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html">Deutsch</a> | <strong>English</strong></span></div>
+<div class="content">
+<h1 id="kapitel-16-gedachtnis-rag-und-wissenszugriff">Chapter 16 – Memory, RAG and knowledge access</h1>
+<h2 id="lernziele">Learning objectives</h2>
+<p>After this chapter you can:</p>
+<ul>
+<li>Distinguish between working, episodic, semantic and procedural memory.</li>
+<li>Design storage contracts for persistent entries (origin, time, scope, version, expiration).</li>
+<li>Classify embeddings, cosine similarity and the limits of semantic similarity.</li>
+<li>Evaluate chunking strategies and their impact on retrieval quality.</li>
+<li>Compare exact and approximate vector search (HNSW).</li>
+<li>Explain Hybrid Search, Reciprocal Rank Fusion and Reranking.</li>
+<li>Design Agentic RAG with budget, evidence review and controlled abstention.</li>
+<li>Evaluate retrieval and generation errors separately.</li>
+</ul>
+<p>This chapter builds on Chapter 00 (Context Window), Chapter 01 (Context and Confidence Boundaries), and Chapter 08 (Context Discovery). It explains the concepts demonstrated practically in the framework examples (Chapters 17 and 18).</p>
+<h2 id="1-gedachtnisarten-und-speichervertrage">1. Types of memory and storage contracts</h2>
+<p>Memory in an agent system is <strong>not an automatic feature of the LLM</strong>. With model weights unchanged, new "memories" are created through external storage and later loading into the context.</p>
+<table>
+<thead>
+<tr>
+<th>type of memory</th>
+<th>Content</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Working memory</td>
+<td>currently compiled context</td>
+<td>System prompt + history + tool results</td>
+</tr>
+<tr>
+<td>Episodic</td>
+<td>past events</td>
+<td>Session history, previous decisions</td>
+</tr>
+<tr>
+<td>Semantic</td>
+<td>general facts</td>
+<td>Project knowledge, documentation, guidelines</td>
+</tr>
+<tr>
+<td>Procedural</td>
+<td>reusable processes</td>
+<td>Skills, checklists, procedures</td>
+</tr>
+</tbody>
+</table>
+<p>These terms are architectural metaphors, not guarantees of human memory functions.</p>
+<p><strong>Storage contract.</strong> A persistent entry should contain at least:</p>
+<ul>
+<li><strong>Origin</strong> (who/what created it),</li>
+<li><strong>point in time</strong> (when created, when valid),</li>
+<li><strong>Scope</strong> (client, project, user),</li>
+<li><strong>version</strong> (which version),</li>
+<li><strong>Expiry date</strong> (if relevant),</li>
+<li><strong>Trust level</strong> (confirmed vs. suspected).</li>
+</ul>
+<p>An assumption must not be given the same level of commitment as confirmed information. Conflicting memories must be dealt with based on relevance and authority – not random textual similarity.</p>
+<p><strong>Correction and deletion.</strong> Users need a way to correct incorrect entries. Check whether caches, search indexes, and backups continue to serve outdated or deleted information. Sensitive data should not automatically be stored permanently.</p>
+<p><strong>Memory choice.</strong> For binding preferences or task status, a relational database is often more suitable than a vector index. Semantic search is suitable for unstructured notes and documents. Hybrid storage can combine both.</p>
+<div class="mermaid">
+flowchart LR
+    E[Event or confirmed information] --&gt; V[Validation and classification]
+    V --&gt; S[Persistent storage]
+    Q[Current task] --&gt; R[Retrieve relevant entries]
+    S --&gt; R --&gt; C[Context with origin]
+</div>
+<p><strong>Connection to the book.</strong> Compaction (Chapter 10) manages working memory; Session persistence (Chapter 13) stores episodic memory. RAG supplements semantic memory.</p>
+<h2 id="2-embeddings">2. Embeddings</h2>
+<p>An embedding model maps text onto a numerical vector of fixed dimension. During training, representations are adjusted so that related content receives appropriate similarity values.</p>
+<p><strong>Cosine similarity</strong> compares the direction of two vectors:</p>
+<p><code>cos(a,b) = (a · b) / (||a|| × ||b||)</code></p>
+<p>For <code>a=(1,0)</code> and <code>b=(0.8,0.6)</code> is the cosine <code>0.8</code>; for <code>c=(0,1)</code> he is <code>0</code>. For normalized vectors, the dot product corresponds to the cosine similarity. Euclidean distance, on the other hand, measures the distance. For zero vectors, cosine similarity is not defined.</p>
+<p><strong>Similarity is not a logical truth.</strong> Embeddings find something linguistically or semantically close, not necessarily technically valid. An outdated document may be linguistically more similar to a current one than the correct one.</p>
+<p><strong>Model compatibility.</strong> Query and document vectors must come from the same compatible space. Same dimension means <strong>not</strong> same room. A model change is typically a data migration and requires re-indexing. Some models expect different prefixes for request and document.</p>
+<p><strong>Costs.</strong> One million vectors with 768 Float32 values requires around 3,072 GB for the raw vectors (decimal) alone. Index structures, payload, replicas and temporary data increase the demand.</p>
+<p><strong>Security.</strong> Embeddings are not an encrypted form of the document. They may contain sensitive features and must be protected.</p>
+<h2 id="3-chunking">3. Chunking</h2>
+<p>Chunking breaks down documents into units that are individually indexed and later included in context.</p>
+<p><strong>Fixed windows</strong> are simple and predictable, but can separate sentences, tables or function definitions from their context. <strong>Structure-oriented procedures</strong> take into account paragraphs, Markdown headings or syntax trees. For source code, a function or class is often a suitable unit; for specifications more of a technical section.</p>
+<p><strong>Overlap</strong> preserves information at boundaries but creates redundancy. Example: 1000 tokens, window size 300, overlap 50 → step size 250 → starting positions 0, 250, 500, 750 → four chunks.</p>
+<p><strong>Metadata</strong> are mandatory: document ID, heading, character or line range, version hash. Without a source position, a retrieval system can find similar texts, but cannot prove the answer and cannot specifically follow up on changes.</p>
+<p><strong>Diagnosis.</strong> If the retrieval finds a definition but not the associated exception, this is often due to the chunk limit. Structure-oriented sections or the targeted reloading of neighboring chunks (<code>previous_chunk</code>, <code>next_chunk</code>, <code>parent_section</code>) help.</p>
+<div class="mermaid">
+flowchart TD
+    D[Document with structure] --&gt; P[Parsers and normalization]
+    P --&gt; S[Semantic sections]
+    S --&gt; C[Limited chunks with metadata]
+    C --&gt; E[Embeddings]
+    C --&gt; M[Source path, version and location]
+    E --&gt; I[Index]
+    M --&gt; I
+</div>
+<h2 id="4-vektordatenbanken">4. Vector databases</h2>
+<p><strong>Exact search</strong> calculates the distance to all permitted vectors. This is often sufficient for small stocks and serves as a reference for quality measurements.</p>
+<p><strong>Approximate Nearest Neighbor (ANN)</strong> – such as HNSW – navigates a graph without comparing all vectors. This is faster, but may miss relevant neighbors. Parameters affect recall, RAM and latency.</p>
+<p><strong>More than a vector list.</strong> An entry needs document ID, tenant, ACL, content or artifact reference and version metadata. Access filtering must <strong>integrated into the search</strong> be. If you first get top-k globally and then remove the hits that are not allowed, you can hardly keep any relevant hits that are allowed.</p>
+<p><strong>Security against recall.</strong> Test with a portfolio in which relevant documents from different clients are intentionally placed close to each other. Safety requirements take priority.</p>
+<h2 id="5-hybrid-search-und-reranking">5. Hybrid Search and Reranking</h2>
+<p>Vector search finds linguistically similar things, even with different word choices. <strong>Lexical search</strong> (e.g. BM25) takes concrete terms into account and is particularly useful for product codes, error messages and symbol names. Both methods have different error profiles.</p>
+<p><strong>Reciprocal Rank Fusion (RRF)</strong> combines rankings without equalizing raw scores:</p>
+<p><code>score(d) = Σ 1/(k + rank_i(d))</code></p>
+<p>At <code>k=60</code> receives a document at rank 1 and rank 3 approximately <code>1/61 + 1/63 ≈ 0.0323</code>; a document found only once at rank 1 <code>≈ 0.0164</code>. RRF rewards documents that are ranked high by multiple methods.</p>
+<p><strong>Reranking</strong> as a second stage: A cross-encoder evaluates the query and candidate together and records finer relationships. Because this costs per pair inference, it is only applied to a limited set of candidates (e.g. 50 candidates → reranker → top 5). If the correct document is not in the candidate pool, the reranker cannot retrieve it.</p>
+<p><strong>Currentness and authority</strong> are not automatically included in the semantic ranking. Add metadata filters if only valid versions are allowed to be used.</p>
+<h2 id="6-agentic-rag">6. Agentic RAG</h2>
+<p>Classic RAG typically calls a fixed pipeline once. <strong>Agentic RAG</strong> lets the model choose search strategies and follow-up queries: break down questions, identify gaps in evidence, and specifically search for additional sources.</p>
+<div class="mermaid">
+flowchart TD
+    Q[Question] --&gt; P[Search plan]
+    P --&gt; R[Limited retrieval]
+    R --&gt; V{Evidence sufficient?}
+    V --&gt;|Yes| A[Answer with sources]
+    V --&gt;|No and there is a budget| P
+    V --&gt;|No and budget exhausted| U[Report uncertainty]
+</div>
+<p><strong>The host sets the limits:</strong> Search budget, allowed sources, access rights and cancellation criteria. A model judgment “evidence is sufficient” is not the sole proof of quality.</p>
+<p><strong>Document verification.</strong> Check whether quoted passages actually exist and support the statements. Source conflicts are presented transparently, not hidden by an unmarked summary. Current and historical versions remain distinguishable.</p>
+<p><strong>abstention.</strong> If the relevant document is not in the permitted inventory, further similar searches will not solve the problem. The agent should issue a controlled abstention or a specific open question.</p>
+<p><strong>Security.</strong> More search views bring more external content into context - and therefore more prompt injection area. Retrieved content is <strong>untrusted data</strong> (Chapter 01) and may not extend any rights.</p>
+<h2 id="7-evaluation">7. Evaluation</h2>
+<p>A single overall score obscures at which pipeline stage quality is lost. Therefore separate:</p>
+<table>
+<thead>
+<tr>
+<th>stage</th>
+<th>Question</th>
+<th>Metric</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retrieval</td>
+<td>Is the correct place in the candidate pool?</td>
+<td>Recall@k, MRR, nDCG</td>
+</tr>
+<tr>
+<td>Reranking</td>
+<td>Will she be at the top after that?</td>
+<td>nDCG, Precision@k</td>
+</tr>
+<tr>
+<td>Generation</td>
+<td>Is the answer based on the evidence?</td>
+<td>Answer Faithfulness</td>
+</tr>
+<tr>
+<td>abstention</td>
+<td>Is it correctly rejected if documents are missing?</td>
+<td>Abstention rate</td>
+</tr>
+<tr>
+<td>Costs</td>
+<td>How much does a correct answer cost?</td>
+<td>Tokens/time per solved task</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Retrieval vs. generation errors.</strong> If the correct source is not in the candidate pool, even a perfect answer model cannot cite the source. If it is included, the model can still misinterpret it. First evaluate the retrieval based on known references, then the answer based on technical criteria.</p>
+<p><strong>Baseline first.</strong> Start with Hybrid Search and a fixed reranking step. Add agentic search only for questions where the baseline does not find enough evidence. Compare both versions on direct fact questions, multi-step questions and intentionally unanswerable questions.</p>
+<h2 id="8-einordnung-im-coding-agent">8. Classification in the coding agent</h2>
+<p>RAG is not an end in itself for a coding agent. It complements the existing mechanisms:</p>
+<ul>
+<li><strong>Context Discovery (Chapter 08)</strong> loads project instructions and files.</li>
+<li><strong>Compaction (Chapter 10)</strong> keeps working memory within budget.</li>
+<li><strong>Persistence (Chapter 13)</strong> saves sessions and snapshots.</li>
+<li><strong>RAG</strong> opens up large bodies of knowledge (documentation, issues, architectural decisions) that do not fit the context.</li>
+</ul>
+<p><strong>RAG does not replace any tools.</strong> For accurate file operations, testing and builds, deterministic tools remain the right choice. RAG provides candidates and evidence; verification remains the responsibility of the host.</p>
+<p><strong>The framework examples</strong> in Chapter 17 (LangChain4j: <code>ChatMemory</code>, <code>EmbeddingStore</code>, Retriever) and Chapter 18 (Spring AI: <code>VectorStore</code>, <code>QuestionAnswerAdvisor</code>, <code>RetrievalAugmentationAdvisor</code>) show how these concepts are put into practice.</p>
+<h2 id="verstandnisfragen-mit-musterlosungen">Comprehension questions with sample solutions</h2>
+<ol>
+<li>
+<p><strong>Why is a chat log not sufficient semantic memory?</strong>
+<em>Solution:</em> Facts are not resolved, not up-to-date and cannot be specifically accessed.</p>
+</li>
+<li>
+<p><strong>Why is similarity not truth?</strong>
+<em>Solution:</em> Embeddings model proximity, not technical validity or topicality.</p>
+</li>
+<li>
+<p><strong>What happens when an embedding model changes?</strong>
+<em>Solution:</em> Query and document vectors must come from the same space; the index must be reindexed.</p>
+</li>
+<li>
+<p><strong>Why is chunk size a trade-off?</strong>
+<em>Solution:</em> Small chunks are more precise, but fragment connections; Large chunks preserve context but make targeted hits more difficult.</p>
+</li>
+<li>
+<p><strong>Why can't a reanchor save a missing hit?</strong>
+<em>Solution:</em> It only evaluates the existing set of candidates.</p>
+</li>
+<li>
+<p><strong>What to do if there are contradictory sources?</strong>
+<em>Solution:</em> Compare version, authority and scope and reveal the conflict.</p>
+</li>
+<li>
+<p><strong>Why is cost per task solved better than tokens per query?</strong>
+<em>Solution:</em> It takes into account failures, repetitions and abstentions.</p>
+</li>
+</ol>
+<h2 id="vertiefungsaufgaben">Advanced tasks</h2>
+<ul>
+<li>Draft a storage contract for a confirmed project preference (origin, time, scope, version, expiration).</li>
+<li>Calculate the cosine similarity of <code>(2,0)</code> and <code>(1,0)</code> and explain the result.</li>
+<li>Compare fixed 300-token chunks using section-based chunking on ten questions with known locations.</li>
+<li>Build a small reference list with reference points and measure Recall@5 for BM25, Dense Retrieval and RRF.</li>
+<li>Formulate an abstention rule for questions whose evidence is not in the permitted inventory.</li>
+</ul>
+<h2 id="lernziel-check">Learning objective check</h2>
+<ul>
+<li>[ ] I can explain the four types of memory and storage contracts.</li>
+<li>[ ] I can classify embeddings and cosine similarity.</li>
+<li>[ ] I can evaluate chunking strategies and their metadata.</li>
+<li>[ ] I can compare exact and approximate vector searches.</li>
+<li>[ ] I can explain Hybrid Search, RRF and Reranking.</li>
+<li>[ ] I can design Agentic RAG with budget and receipt review.</li>
+<li>[ ] I can evaluate retrieval and generation errors separately.</li>
+<li>[ ] I can classify RAG in its interaction with context, compaction and persistence.</li>
+</ul>
+<div class="nav-bar"><a href="Kapitel-15_Abschluss_Haertung.html">← Chapter 15 – Finishing &amp; Hardening</a><a href="../index.html">Home page</a><a href="Kapitel-17_LangChain4j_Beispiele.html">Chapter 17 – LangChain4j Examples →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

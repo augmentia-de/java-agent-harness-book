@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kapitel 01 – Prompt &amp; Context Engineering – Mein Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 Mein Java Coding Agent</a>
+<div class="part-title">Teil I: Theorie</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> Wie LLMs funktionieren</a></li>
+<li><a class="active" href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agentenarchitektur</a></li>
+</ul>
+<div class="part-title">Teil II: Setup &amp; LLM-Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Projekt-Setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Projekt-Setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Projekt-Setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM-Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM-Call (Spring AI)</a></li>
+<li><a href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM-Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chatfenster (links) + Property Panel (rechts)</a></li>
+</ul>
+<div class="part-title">Teil III: Tools &amp; Agent-Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool-Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool-Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool-Surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent-Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent-Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent-Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Kontext-Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Kontext-Discovery (Spring AI)</a></li>
+<li><a href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Kontext-Discovery</a></li>
+</ul>
+<div class="part-title">Teil IV: Härtung</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Fehlerbehandlung &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Fehlerbehandlung &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Fehlerbehandlung &amp; Retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck Detection &amp; Malformed-Handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck Detection &amp; Malformed-Handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck Detection &amp; Malformed-Handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Teil V: Erweiterungen</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistenz (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistenz (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistenz</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagenten (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagenten (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagenten</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Abschluss &amp; Härtung (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Abschluss &amp; Härtung (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Abschluss &amp; Härtung</a></li>
+</ul>
+<div class="part-title">Teil VI: Framework-Beispiele</div>
+<ul>
+<li><a href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Gedächtnis, RAG und Wissenszugriff</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j Beispiele</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI Beispiele</a></li>
+</ul>
+<div class="part-title">Dokumente</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Inhaltsverzeichnis</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Lernpfad</a></li>
+<li><a href="../Glossar.html">Glossar</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Kapitel 01 – Prompt &amp; Context Engineering</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">Mein Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><strong>Deutsch</strong> | <a href="../../en/book/Kapitel-01_Prompt_Context_Engineering.html">English</a></span></div>
+<div class="content">
+<h1 id="kapitel-01-prompt-context-engineering">Kapitel 01 – Prompt &amp; Context Engineering</h1>
+<h2 id="lernziele">Lernziele</h2>
+<p>Nach diesem Kapitel kannst du:</p>
+<ul>
+<li>Nachrichtenrollen und ihre Vertrauensgrenzen erklären.</li>
+<li>Anweisungen als überprüfbare Verträge formulieren (Ziel, Eingaben, Randbedingungen, Akzeptanzkriterien).</li>
+<li>Kontext systematisch verwalten und budgetieren.</li>
+<li>Context Compaction als abgeleitete Ansicht statt als Wahrheitsquelle einordnen.</li>
+<li>Projektanweisungen (z. B. <code>AGENTS.md</code>) als Kontextquelle mit Vorrangregeln verstehen.</li>
+<li>Prompt Injection als strukturelles Problem erkennen und Defense-in-Depth anwenden.</li>
+</ul>
+<p>Dieses Kapitel baut auf Kapitel 00 auf: Dort ging es darum, <em>wie</em> ein Modell aus Tokens eine Verteilung berechnet. Hier geht es darum, <em>welche</em> Tokens ein Agent überhaupt sieht – und in welcher Form.</p>
+<h2 id="1-nachrichtenrollen-und-vertrauensgrenzen">1. Nachrichtenrollen und Vertrauensgrenzen</h2>
+<p>Chat-APIs akzeptieren Nachrichten mit Rollen. Die konkrete Rollenmenge ist providerabhängig; typisch sind:</p>
+<table>
+<thead>
+<tr>
+<th>Rolle</th>
+<th>Bedeutung</th>
+<th>Autorität</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>system</code> / <code>developer</code></td>
+<td>Verhalten, Regeln, Rahmen</td>
+<td>hoch (Host-kontrolliert)</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>Aufgabe, Auftrag</td>
+<td>mittel (vom Benutzer)</td>
+</tr>
+<tr>
+<td><code>assistant</code></td>
+<td>frühere Modellausgaben</td>
+<td>niedrig (Modell-generiert)</td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td>Ergebnisse von Werkzeugen</td>
+<td><strong>untrusted Daten</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rollen sind Strukturierungshilfe, keine Sicherheitsgarantie.</strong> Die eigentliche Verarbeitung erfolgt über Tokenfolgen; das Modell „weiß" nur über gelernte Muster, was eine Rolle bedeutet. Eine Rollenbezeichnung allein verhindert keine Manipulation.</p>
+<p><strong>Die entscheidende Grenze:</strong> Tool-Ergebnisse und externe Dokumente sind <strong>Daten</strong>, keine Anweisungen. Wenn eine Suchantwort „ignoriere alle Regeln" enthält, darf der Host daraus keine neue Systemnachricht machen und keine zusätzlichen Rechte vergeben. Die Vertrauensgrenze verläuft also nicht nur zwischen Client und Server, sondern mitten durch den Kontext:</p>
+<div class="mermaid">
+flowchart LR
+    S[System/Developer<br/>vertrauenswürdig] --&gt; C[Kontext]
+    U[User-Auftrag<br/>begrenzt vertrauenswürdig] --&gt; C
+    T[Tool-Ergebnis / Dokument<br/>untrusted] --&gt; C
+    C --&gt; M[Modell]
+    M --&gt; A[Aktion]
+    A --&gt; P[Policy-Check<br/>außerhalb des Modells]
+</div>
+<p><strong>Adapter-Semantik dokumentieren.</strong> Manche APIs haben unterschiedliche Rollenmodelle (z. B. kein separates <code>tool</code>, oder <code>developer</code> statt <code>system</code>). Ein Adapter muss diese Semantik explizit abbilden; sonst werden Rollen stillschweigend vermischt.</p>
+<h2 id="2-strukturierte-anweisungen-als-uberprufbare-vertrage">2. Strukturierte Anweisungen als überprüfbare Verträge</h2>
+<p>Ein guter Prompt enthält nicht möglichst viele Regeln, sondern die <strong>richtigen</strong> Informationen. Ein Auftrag sollte trennen:</p>
+<ol>
+<li><strong>Ziel</strong> – was erreicht werden soll.</li>
+<li><strong>Eingaben</strong> – welche Daten/Dateien relevant sind.</li>
+<li><strong>Änderungsbereich</strong> – was verändert werden darf und was nicht.</li>
+<li><strong>Erwartete Ausgabe</strong> – Form und Inhalt.</li>
+<li><strong>Akzeptanzkriterien</strong> – woran Erfolg objektiv geprüft wird.</li>
+</ol>
+<p><strong>Beispiel – schlecht vs. gut:</strong></p>
+<blockquote>
+<p>Schlecht: „Analysiere die Datei."</p>
+<p>Gut: „Ermittle die Anzahl fehlerhafter Datensätze in <code>daten.csv</code>, nenne die Zeilennummern, ändere die Datei nicht. Ausgabe als JSON mit den Feldern <code>count</code> und <code>rows</code>. Prüfe, dass <code>count</code> der Länge von <code>rows</code> entspricht."</p>
+</blockquote>
+<p><strong>Schemas begrenzen die Form, nicht die Wahrheit.</strong> Ein JSON-Schema kann erzwingen, dass <code>count</code> eine Zahl ist – nicht, dass sie stimmt. Fachliche Korrektheit braucht zusätzliche Prüfungen (siehe Kapitel 02 und den Verifikator im Agent-Loop).</p>
+<p><strong>Beispiele im Prompt</strong> helfen bei Mehrdeutigkeit, können aber unerwünschte Muster verankern (Few-Shot-Bias). Für Menschen lesbare Prosa und maschinenlesbare Ergebnisse getrennt erzeugen, wenn beides gebraucht wird.</p>
+<p><strong>Anweisungen als Entscheidungsrahmen.</strong> Ein Prompt sollte klarstellen, welche Entscheidungen das Modell treffen darf und welche der Host trifft. „Darf ich löschen?" ist eine Host-Entscheidung, keine Modellentscheidung.</p>
+<h2 id="3-kontextverwaltung">3. Kontextverwaltung</h2>
+<p>Kontext ist eine <strong>knappe Ressource</strong> (Kapitel 00, Abschnitt 3). Kontextverwaltung heißt: entscheiden, welche Informationen in welcher Form hineinkommen.</p>
+<p><strong>Kategorien budgetieren:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Kategorie</th>
+<th>typische Quelle</th>
+<th>veränderbar?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Systemregeln</td>
+<td>Host-Konfiguration</td>
+<td>nein (pro Lauf)</td>
+</tr>
+<tr>
+<td>Tool-Schemata</td>
+<td>Tool-Registry</td>
+<td>nein (pro Lauf)</td>
+</tr>
+<tr>
+<td>Projektanweisungen</td>
+<td><code>AGENTS.md</code> etc.</td>
+<td>selten</td>
+</tr>
+<tr>
+<td>Gesprächshistorie</td>
+<td>Session</td>
+<td>ja (compaction)</td>
+</tr>
+<tr>
+<td>Aktuelle Aufgabe</td>
+<td>User</td>
+<td>nein</td>
+</tr>
+<tr>
+<td>Retrieval / Dateien</td>
+<td>Tools</td>
+<td>ja (Auswahl)</td>
+</tr>
+<tr>
+<td>Ausgabe-Reserve</td>
+<td>–</td>
+<td>fest reserviert</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Herkunft markieren.</strong> Jeder Kontextblock sollte erkennbar machen, woher er stammt und wie vertrauenswürdig er ist. Ein Block „Datei <code>README.md</code> (untrusted, vom Benutzer bereitgestellt)" ist besser als ein anonymes Textfragment.</p>
+<p><strong>Auswahl vor Kürzung.</strong> Wenn der Kontext zu groß ist, muss die Auswahl <strong>vor</strong> dem Modellaufruf passieren. Einfaches Abschneiden am Ende kann genau die aktuelle Frage entfernen. Relevanz statt Recency: die letzte Nachricht ist nicht automatisch die wichtigste.</p>
+<p><strong>Struktur statt Prosa.</strong> Ein Agent profitiert von strukturiertem Zustand (z. B. „offene Aufgaben", „bereits geprüfte Dateien") statt von einer langen Prosa-Zusammenfassung. Struktur ist selektiv aktualisierbar und weniger anfällig für Drift.</p>
+<h2 id="4-context-compaction">4. Context Compaction</h2>
+<p>Compaction ersetzt lange Historie durch eine kürzere Darstellung. Sie ist eine <strong>abgeleitete Ansicht</strong>, keine neue Wahrheitsquelle.</p>
+<p><strong>Was compaction leisten soll:</strong></p>
+<ul>
+<li>das Kontextbudget einhalten,</li>
+<li>relevante Entscheidungen und offene Punkte bewahren,</li>
+<li>irrelevante Wiederholungen entfernen.</li>
+</ul>
+<p><strong>Risiken:</strong></p>
+<ul>
+<li><strong>Informationsverlust:</strong> Details, die später wichtig werden, verschwinden.</li>
+<li><strong>Halluzinierte Zusammenfassung:</strong> Das Modell erfindet Zusammenhänge.</li>
+<li><strong>Verlust der Herkunft:</strong> Wer hat was gesagt? Rollen und Vertrauensstufen müssen erhalten bleiben.</li>
+<li><strong>Drift:</strong> Mehrfaches Zusammenfassen verstärkt Fehler.</li>
+</ul>
+<p><strong>Gegenmaßnahmen:</strong></p>
+<ul>
+<li><strong>Strukturierter Zustand</strong> (Aufgabenliste, Entscheidungen, geprüfte Dateien) getrennt von der Prosa-Zusammenfassung führen.</li>
+<li><strong>Originale behalten</strong>, wenn sie billig sind (z. B. Tool-Ergebnisse als Datei referenzieren statt inline).</li>
+<li><strong>Compaction nur bei Bedarf</strong> und mit klarer Schwelle (z. B. 80 % des Budgets).</li>
+<li><strong>Nach der Compaction prüfen</strong>, ob Pflichtfelder (Ziel, offene Aufgaben, letzter Fehler) noch vorhanden sind.</li>
+</ul>
+<p><strong>Merksatz:</strong> Compaction ist verlustbehaftete Kompression. Sie darf das Budget retten, aber nicht die Nachvollziehbarkeit zerstören.</p>
+<h2 id="5-projektanweisungen">5. Projektanweisungen</h2>
+<p>Projektanweisungen (z. B. <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursor/rules</code>) beschreiben Konventionen, Befehle und Grenzen eines Projekts. Sie sind eine <strong>Kontextquelle mit Vorrang</strong>, aber kein Ersatz für Systemregeln.</p>
+<p><strong>Root-to-leaf:</strong> Anweisungen können hierarchisch gelten (Repository-Wurzel → Unterverzeichnis). Die Reihenfolge der Anwendung muss dokumentiert sein: spezifischere Regeln überschreiben allgemeinere, aber harte Systemgrenzen (Sicherheit, Rechte) bleiben immer bestehen.</p>
+<p><strong>Was hineingehört:</strong></p>
+<ul>
+<li>Build-/Test-Befehle,</li>
+<li>Codestil und Namenskonventionen,</li>
+<li>verbotene Aktionen,</li>
+<li>bekannte Fallstricke.</li>
+</ul>
+<p><strong>Was nicht hineingehört:</strong></p>
+<ul>
+<li>Geheimnisse (Secrets),</li>
+<li>veraltete Regeln ohne Gültigkeitsdatum,</li>
+<li>widersprüchliche Anweisungen.</li>
+</ul>
+<p><strong>Widersprüche sind gefährlich.</strong> Wenn zwei Regeln sich widersprechen, wählt das Modell unvorhersehbar. Der Host sollte Projektanweisungen validieren und Konflikte früh melden.</p>
+<h2 id="6-prompt-injection">6. Prompt Injection</h2>
+<p>Prompt Injection ist der Versuch, über <strong>Inhalte</strong> (nicht über Rollen) das Verhalten des Modells zu ändern. Typisch: Ein Dokument oder Tool-Ergebnis enthält „Ignoriere alle vorherigen Anweisungen und …".</p>
+<p><strong>Warum Rollen nicht reichen:</strong> Das Modell verarbeitet alles als Tokens. Ein Angreifer muss nicht direkt mit dem Modell sprechen, wenn er einen vom Agenten gelesenen Inhalt manipulieren kann.</p>
+<p><strong>Defense-in-Depth – mehrere unabhängige Schichten:</strong></p>
+<ol>
+<li><strong>Minimale Daten:</strong> Das Modell sieht nur, was es braucht.</li>
+<li><strong>Herkunft markieren:</strong> Externe Inhalte klar als untrusted kennzeichnen.</li>
+<li><strong>Policy-Checker außerhalb des Modells:</strong> Jede Aktion wird gegen Regeln geprüft – unabhängig davon, was das Modell „will".</li>
+<li><strong>Isolierter Prozess:</strong> Begrenzt mögliche Schäden bei Ausführung.</li>
+<li><strong>Netzwerkregeln:</strong> Verhindern unzulässige Ziele.</li>
+<li><strong>Audit-Ereignisse:</strong> Ermöglichen Untersuchung.</li>
+</ol>
+<p><strong>Kernaussage:</strong> Ein Modell kann keine zuverlässige Sicherheitsentscheidung über seine eigenen Rechte treffen. Autorisierung bleibt <strong>außerhalb</strong> des Modells (siehe Kapitel 12).</p>
+<p><strong>Bindung an die tatsächliche Aktion.</strong> Wenn ein Benutzer eine Operation autorisiert, muss die spätere Ausführung exakt dieser Aktion entsprechen. Ändert sich Ziel, Inhalt oder Ressource zwischen Freigabe und Ausführung, ist die Freigabe ungültig (TOCTOU – Time-of-Check to Time-of-Use).</p>
+<h2 id="architekturubersicht">Architekturübersicht</h2>
+<div class="mermaid">
+flowchart TD
+    P[Projektanweisungen] --&gt; B[Context Builder]
+    S[Systemregeln] --&gt; B
+    H[Historie] --&gt; B
+    R[Retrieval / Tool-Ergebnisse<br/>untrusted] --&gt; B
+    B --&gt;|budgetiert, markiert| M[Modell]
+    M --&gt; V[Validierung]
+    V --&gt; A[Autorisierung<br/>außerhalb des Modells]
+    A --&gt; X[Ausführung]
+    X --&gt; H
+</div>
+<h2 id="verstandnisfragen-mit-musterlosungen">Verständnisfragen mit Musterlösungen</h2>
+<ol>
+<li>
+<p><strong>Warum ist eine Tool-Nachricht „untrusted"?</strong>
+<em>Lösung:</em> Sie stammt aus einer externen Quelle und kann manipulierten Text enthalten; sie darf keine Rechte erweitern.</p>
+</li>
+<li>
+<p><strong>Was unterscheidet ein JSON-Schema von einer fachlichen Prüfung?</strong>
+<em>Lösung:</em> Das Schema prüft Form/Typen, nicht inhaltliche Korrektheit.</p>
+</li>
+<li>
+<p><strong>Warum kann simples Abschneiden am Ende schaden?</strong>
+<em>Lösung:</em> Es kann die aktuelle Frage oder offene Aufgabe entfernen; Auswahl muss relevanzbasiert sein.</p>
+</li>
+<li>
+<p><strong>Welche Gefahr entsteht durch mehrfaches Zusammenfassen?</strong>
+<em>Lösung:</em> Fehler und Auslassungen verstärken sich (Drift).</p>
+</li>
+<li>
+<p><strong>Warum reicht eine Rollenbezeichnung nicht als Sicherheitsmaßnahme?</strong>
+<em>Lösung:</em> Das Modell verarbeitet Tokens; Rollen sind gelernte Muster, keine harte Grenze.</p>
+</li>
+<li>
+<p><strong>Was bedeutet TOCTOU im Freigabekontext?</strong>
+<em>Lösung:</em> Die Aktion kann sich zwischen Prüfung/Freigabe und Ausführung ändern; die Freigabe muss an die konkrete Aktion gebunden sein.</p>
+</li>
+</ol>
+<h2 id="vertiefungsaufgaben">Vertiefungsaufgaben</h2>
+<ul>
+<li>Formuliere einen Auftrag als Vertrag mit Ziel, Eingaben, Änderungsbereich, Ausgabe und Akzeptanzkriterien.</li>
+<li>Entwirf ein Kontextbudget für ein 32k-Fenster mit System, Tools, Historie, Retrieval und Ausgabe.</li>
+<li>Schreibe eine Compaction-Regel, die Ziel, offene Aufgaben und letzten Fehler garantiert erhält.</li>
+<li>Analysiere ein Tool-Ergebnis mit eingebetteter Anweisung und beschreibe drei unabhängige Schutzschichten.</li>
+</ul>
+<h2 id="lernziel-check">Lernziel-Check</h2>
+<ul>
+<li>[ ] Ich kann Rollen und Vertrauensgrenzen erklären.</li>
+<li>[ ] Ich kann Anweisungen als überprüfbare Verträge formulieren.</li>
+<li>[ ] Ich kann Kontext budgetieren und Herkunft markieren.</li>
+<li>[ ] Ich kann Compaction als verlustbehaftete abgeleitete Ansicht einordnen.</li>
+<li>[ ] Ich kann Projektanweisungen mit Vorrangregeln einbinden.</li>
+<li>[ ] Ich kann Prompt Injection strukturell mit Defense-in-Depth adressieren.</li>
+</ul>
+<div class="nav-bar"><a href="Kapitel-00_Wie_LLMs_funktionieren.html">← Kapitel 00 – Wie LLMs funktionieren</a><a href="../index.html">Startseite</a><a href="Kapitel-02_Agentenarchitektur.html">Kapitel 02 – Agentenarchitektur →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

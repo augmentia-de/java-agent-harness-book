@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Framework-Recherche: LangChain4j &amp; Spring AI für den Agent-Harness – Mein Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 Mein Java Coding Agent</a>
+<div class="part-title">Teil I: Theorie</div>
+<ul>
+<li><a href="book/Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> Wie LLMs funktionieren</a></li>
+<li><a href="book/Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="book/Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agentenarchitektur</a></li>
+</ul>
+<div class="part-title">Teil II: Setup &amp; LLM-Call</div>
+<ul>
+<li><a href="book/Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Projekt-Setup (LangChain4j)</a></li>
+<li><a href="book/Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Projekt-Setup (Spring AI)</a></li>
+<li><a href="book/Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Projekt-Setup</a></li>
+<li><a href="book/Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM-Call (LangChain4j)</a></li>
+<li><a href="book/Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM-Call (Spring AI)</a></li>
+<li><a href="book/Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM-Call (Minimal)</a></li>
+<li><a href="book/Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="book/Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="book/Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chatfenster (links) + Property Panel (rechts)</a></li>
+</ul>
+<div class="part-title">Teil III: Tools &amp; Agent-Loop</div>
+<ul>
+<li><a href="book/Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool-Surface (LangChain4j)</a></li>
+<li><a href="book/Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool-Surface (Spring AI)</a></li>
+<li><a href="book/Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool-Surface</a></li>
+<li><a href="book/Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent-Loop (LangChain4j)</a></li>
+<li><a href="book/Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent-Loop (Spring AI)</a></li>
+<li><a href="book/Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent-Loop (Minimal)</a></li>
+<li><a href="book/Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Kontext-Discovery (LangChain4j)</a></li>
+<li><a href="book/Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Kontext-Discovery (Spring AI)</a></li>
+<li><a href="book/Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Kontext-Discovery</a></li>
+</ul>
+<div class="part-title">Teil IV: Härtung</div>
+<ul>
+<li><a href="book/Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Fehlerbehandlung &amp; Retry (LangChain4j)</a></li>
+<li><a href="book/Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Fehlerbehandlung &amp; Retry (Spring AI)</a></li>
+<li><a href="book/Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Fehlerbehandlung &amp; Retry</a></li>
+<li><a href="book/Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="book/Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="book/Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="book/Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck Detection &amp; Malformed-Handling (LangChain4j)</a></li>
+<li><a href="book/Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck Detection &amp; Malformed-Handling (Spring AI)</a></li>
+<li><a href="book/Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck Detection &amp; Malformed-Handling</a></li>
+<li><a href="book/Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="book/Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="book/Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Teil V: Erweiterungen</div>
+<ul>
+<li><a href="book/Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistenz (LangChain4j)</a></li>
+<li><a href="book/Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistenz (Spring AI)</a></li>
+<li><a href="book/Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistenz</a></li>
+<li><a href="book/Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagenten (LangChain4j)</a></li>
+<li><a href="book/Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagenten (Spring AI)</a></li>
+<li><a href="book/Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagenten</a></li>
+<li><a href="book/Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Abschluss &amp; Härtung (LangChain4j)</a></li>
+<li><a href="book/Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Abschluss &amp; Härtung (Spring AI)</a></li>
+<li><a href="book/Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Abschluss &amp; Härtung</a></li>
+</ul>
+<div class="part-title">Teil VI: Framework-Beispiele</div>
+<ul>
+<li><a href="book/Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Gedächtnis, RAG und Wissenszugriff</a></li>
+<li><a href="book/Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j Beispiele</a></li>
+<li><a href="book/Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI Beispiele</a></li>
+</ul>
+<div class="part-title">Dokumente</div>
+<ul>
+<li><a href="Inhaltsverzeichnis.html">Inhaltsverzeichnis</a></li>
+<li><a href="README.html">README</a></li>
+<li><a href="Lernpfad.html">Lernpfad</a></li>
+<li><a href="Glossar.html">Glossar</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Framework-Recherche: LangChain4j &amp; Spring AI für den Agent-Harness</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">Mein Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><strong>Deutsch</strong> | <a href="../en/Framework-Recherche.html">English</a></span></div>
+<div class="content">
+<h1 id="framework-recherche-langchain4j-spring-ai-fur-den-agent-harness">Framework-Recherche: LangChain4j &amp; Spring AI für den Agent-Harness</h1>
+<h2 id="langchain4j-0362-1x">LangChain4j (1.3.0; Buchstand)</h2>
+<h3 id="kern-funktionalitaten-fur-den-harness">Kern-Funktionalitäten für den Harness</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Package/Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ChatLanguageModel</strong></td>
+<td><code>dev.langchain4j.model.chat.ChatLanguageModel</code></td>
+<td>Model-Interface Implementierung (Phase 01)</td>
+</tr>
+<tr>
+<td><strong>StreamingChatLanguageModel</strong></td>
+<td><code>dev.langchain4j.model.chat.StreamingChatLanguageModel</code></td>
+<td>Streaming (Phase 10)</td>
+</tr>
+<tr>
+<td><strong>AiServices</strong></td>
+<td><code>dev.langchain4j.service.AiServices</code></td>
+<td>Deklarative Agent-Services mit @Tool</td>
+</tr>
+<tr>
+<td><strong>@Tool</strong></td>
+<td><code>dev.langchain4j.agent.tool.Tool</code></td>
+<td>Tool-Definition via Annotation (Phase 03)</td>
+</tr>
+<tr>
+<td><strong>ToolSpecification</strong></td>
+<td><code>dev.langchain4j.agent.tool.ToolSpecification</code></td>
+<td>Manuelle Tool-Schemas</td>
+</tr>
+<tr>
+<td><strong>ChatMemory</strong></td>
+<td><code>dev.langchain4j.memory.chat.MessageWindowChatMemory</code></td>
+<td>Konversationsgedächtnis (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>TokenWindowChatMemory</strong></td>
+<td><code>dev.langchain4j.memory.chat.TokenWindowChatMemory</code></td>
+<td>Token-basiertes Gedächtnis (Phase 07)</td>
+</tr>
+<tr>
+<td><strong>DefaultMcpClient</strong></td>
+<td><code>dev.langchain4j.mcp.client.DefaultMcpClient</code></td>
+<td>MCP-Integration (Phase 11)</td>
+</tr>
+<tr>
+<td><strong>McpToolProvider</strong></td>
+<td><code>dev.langchain4j.mcp.McpToolProvider</code></td>
+<td>MCP-Tools als ToolProvider</td>
+</tr>
+<tr>
+<td><strong>InputGuardrail</strong></td>
+<td><code>dev.langchain4j.guardrail.InputGuardrail</code></td>
+<td>Input-Validierung (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>OutputGuardrail</strong></td>
+<td><code>dev.langchain4j.guardrail.OutputGuardrail</code></td>
+<td>Output-Validierung (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>RAG</strong></td>
+<td><code>dev.langchain4j.rag.DefaultRetrievalAugmentor</code></td>
+<td>Retrieval-Augmented Generation (Stufe 08/16)</td>
+</tr>
+<tr>
+<td><strong>ContentRetriever</strong></td>
+<td><code>dev.langchain4j.rag.content.retriever.EmbeddingStoreContentRetriever</code></td>
+<td>Dokumenten-Suche (Stufe 16.1)</td>
+</tr>
+<tr>
+<td><strong>Agentic Workflows</strong></td>
+<td><code>dev.langchain4j.agentic.workflow.*</code></td>
+<td>Sequential, Parallel, Loop, Conditional, HumanInTheLoop</td>
+</tr>
+<tr>
+<td><strong>SupervisorAgent</strong></td>
+<td><code>dev.langchain4j.agentic.supervisor.SupervisorAgent</code></td>
+<td>Multi-Agent-Supervisor (Phase 11)</td>
+</tr>
+<tr>
+<td><strong>A2A</strong></td>
+<td><code>dev.langchain4j.agentic.a2a.*</code></td>
+<td>Agent-to-Agent Kommunikation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="langchain4j-agentic-workflows-besonders-relevant">LangChain4j Agentic Workflows (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SequentialAgent</strong></td>
+<td><code>SequentialAgentService</code></td>
+<td>Mehrstufige Workflows (Phase 11)</td>
+</tr>
+<tr>
+<td><strong>ParallelAgent</strong></td>
+<td><code>ParallelAgentService</code></td>
+<td>Parallele Sub-Agenten (Phase 11)</td>
+</tr>
+<tr>
+<td><strong>LoopAgent</strong></td>
+<td><code>LoopAgentService</code></td>
+<td>Iterative Verarbeitung (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>ConditionalAgent</strong></td>
+<td><code>ConditionalAgentService</code></td>
+<td>Bedingte Verzweigung (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>HumanInTheLoop</strong></td>
+<td><code>HumanInTheLoop</code></td>
+<td>Menschliche Freigabe (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>SupervisorAgent</strong></td>
+<td><code>SupervisorAgentServiceImpl</code></td>
+<td>Supervisor-Orchestrierung (Phase 11)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="langchain4j-mcp-besonders-relevant">LangChain4j MCP (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DefaultMcpClient</strong></td>
+<td><code>dev.langchain4j.mcp.client.DefaultMcpClient</code></td>
+<td>MCP-Client (Phase 11)</td>
+</tr>
+<tr>
+<td><strong>McpToolProvider</strong></td>
+<td><code>dev.langchain4j.mcp.McpToolProvider</code></td>
+<td>MCP-Tools als ToolProvider</td>
+</tr>
+<tr>
+<td><strong>StdioTransport</strong></td>
+<td><code>dev.langchain4j.mcp.transport.stdio.StdioMcpTransport</code></td>
+<td>Lokale MCP-Server</td>
+</tr>
+<tr>
+<td><strong>HttpTransport</strong></td>
+<td><code>dev.langchain4j.mcp.transport.http.HttpMcpTransport</code></td>
+<td>Remote MCP-Server</td>
+</tr>
+<tr>
+<td><strong>ResourcesHelper</strong></td>
+<td><code>dev.langchain4j.mcp.client.ResourcesHelper</code></td>
+<td>MCP-Ressourcen lesen</td>
+</tr>
+</tbody>
+</table>
+<h3 id="langchain4j-memory-besonders-relevant">LangChain4j Memory (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MessageWindowChatMemory</strong></td>
+<td><code>dev.langchain4j.memory.chat.MessageWindowChatMemory</code></td>
+<td>Sliding Window (Phase 07)</td>
+</tr>
+<tr>
+<td><strong>TokenWindowChatMemory</strong></td>
+<td><code>dev.langchain4j.memory.chat.TokenWindowChatMemory</code></td>
+<td>Token-basiertes Memory (Phase 07)</td>
+</tr>
+<tr>
+<td><strong>ChatMemoryProvider</strong></td>
+<td><code>dev.langchain4j.memory.chat.ChatMemoryProvider</code></td>
+<td>Per-Session Memory (Phase 10)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="langchain4j-guardrails-besonders-relevant">LangChain4j Guardrails (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>InputGuardrail</strong></td>
+<td><code>dev.langchain4j.guardrail.InputGuardrail</code></td>
+<td>Input-Validierung (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>OutputGuardrail</strong></td>
+<td><code>dev.langchain4j.guardrail.OutputGuardrail</code></td>
+<td>Output-Validierung (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>GuardrailExecutor</strong></td>
+<td><code>dev.langchain4j.guardrail.GuardrailExecutor</code></td>
+<td>Guardrail-Ausführung</td>
+</tr>
+<tr>
+<td><strong>GuardrailResult</strong></td>
+<td><code>dev.langchain4j.guardrail.GuardrailResult</code></td>
+<td>Ergebnis mit Failure/Success</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="spring-ai-100-m6-11x">Spring AI (1.0 GA; Buchstand 1.0.0)</h2>
+<h3 id="kern-funktionalitaten-fur-den-harness_1">Kern-Funktionalitäten für den Harness</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Package/Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ChatClient</strong></td>
+<td><code>org.springframework.ai.chat.client.ChatClient</code></td>
+<td>Fluent API für Chat (Phase 01)</td>
+</tr>
+<tr>
+<td><strong>ChatModel</strong></td>
+<td><code>org.springframework.ai.chat.model.ChatModel</code></td>
+<td>Niedrigstufige API (Phase 01)</td>
+</tr>
+<tr>
+<td><strong>@Tool</strong></td>
+<td><code>org.springframework.ai.tool.annotation.Tool</code></td>
+<td>Tool-Definition via Annotation (Phase 03)</td>
+</tr>
+<tr>
+<td><strong>ToolCallingManager</strong></td>
+<td><code>org.springframework.ai.model.tool.ToolCallingManager</code></td>
+<td>Tool-Calling-Orchestrierung (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>DefaultToolCallingManager</strong></td>
+<td><code>org.springframework.ai.model.tool.DefaultToolCallingManager</code></td>
+<td>Standard-Implementierung</td>
+</tr>
+<tr>
+<td><strong>ChatMemory</strong></td>
+<td><code>org.springframework.ai.chat.memory.ChatMemory</code></td>
+<td>Konversationsgedächtnis (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>MessageWindowChatMemory</strong></td>
+<td><code>org.springframework.ai.chat.memory.MessageWindowChatMemory</code></td>
+<td>Sliding Window (Phase 07)</td>
+</tr>
+<tr>
+<td><strong>Advisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.api.Advisor</code></td>
+<td>Interceptoren für Chat (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>MessageChatMemoryAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor</code></td>
+<td>Memory-Advisor (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>PromptChatMemoryAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.PromptChatMemoryAdvisor</code></td>
+<td>Prompt-basiertes Memory (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>QuestionAnswerAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor</code></td>
+<td>RAG-Advisor (Stufe 16.1)</td>
+</tr>
+<tr>
+<td><strong>RetrievalAugmentationAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.RetrievalAugmentationAdvisor</code></td>
+<td>RAG-Pipeline (Stufe 16.1)</td>
+</tr>
+<tr>
+<td><strong>SafeGuardAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.SafeGuardAdvisor</code></td>
+<td>Sicherheits-Advisor (Phase 09)</td>
+</tr>
+<tr>
+<td><strong>SimpleLoggerAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor</code></td>
+<td>Logging-Advisor</td>
+</tr>
+<tr>
+<td><strong>ToolCallAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.ToolCallAdvisor</code></td>
+<td>Tool-Calling-Advisor (Phase 04)</td>
+</tr>
+<tr>
+<td><strong>VectorStoreChatMemoryAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.VectorStoreChatMemoryAdvisor</code></td>
+<td>Vektor-basiertes Memory (Phase 10)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="spring-ai-rag-besonders-relevant">Spring AI RAG (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RetrievalAugmentationAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.RetrievalAugmentationAdvisor</code></td>
+<td>RAG-Pipeline (Stufe 16.1)</td>
+</tr>
+<tr>
+<td><strong>QuestionAnswerAdvisor</strong></td>
+<td><code>org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor</code></td>
+<td>Einfaches RAG (Stufe 16.1)</td>
+</tr>
+<tr>
+<td><strong>VectorStoreDocumentRetriever</strong></td>
+<td><code>org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever</code></td>
+<td>Dokumenten-Suche</td>
+</tr>
+<tr>
+<td><strong>ContextualQueryAugmenter</strong></td>
+<td><code>org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter</code></td>
+<td>Kontext-Anreicherung</td>
+</tr>
+<tr>
+<td><strong>DocumentJoiner</strong></td>
+<td><code>org.springframework.ai.rag.retrieval.join.DocumentJoiner</code></td>
+<td>Dokumenten-Zusammenführung</td>
+</tr>
+<tr>
+<td><strong>DocumentRanker</strong></td>
+<td><code>org.springframework.ai.rag.postretrieval.ranking.DocumentRanker</code></td>
+<td>Reranking</td>
+</tr>
+<tr>
+<td><strong>DocumentCompressor</strong></td>
+<td><code>org.springframework.ai.rag.postretrieval.compression.DocumentCompressor</code></td>
+<td>Kompression</td>
+</tr>
+</tbody>
+</table>
+<h3 id="spring-ai-tool-calling-besonders-relevant">Spring AI Tool Calling (besonders relevant)</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Klasse</th>
+<th>Harness-Nutzung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ToolCallingManager</strong></td>
+<td><code>org.springframework.ai.model.tool.ToolCallingManager</code></td>
+<td>Tool-Calling-Orchestrierung</td>
+</tr>
+<tr>
+<td><strong>DefaultToolCallingManager</strong></td>
+<td><code>org.springframework.ai.model.tool.DefaultToolCallingManager</code></td>
+<td>Standard-Implementierung</td>
+</tr>
+<tr>
+<td><strong>ToolCallingChatOptions</strong></td>
+<td><code>org.springframework.ai.model.tool.ToolCallingChatOptions</code></td>
+<td>Tool-Calling-Konfiguration</td>
+</tr>
+<tr>
+<td><strong>ToolExecutionEligibilityPredicate</strong></td>
+<td><code>org.springframework.ai.model.tool.ToolExecutionEligibilityPredicate</code></td>
+<td>Berechtigungsprüfung</td>
+</tr>
+<tr>
+<td><strong>ToolExecutionResult</strong></td>
+<td><code>org.springframework.ai.model.tool.ToolExecutionResult</code></td>
+<td>Tool-Ergebnis</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="vergleich-was-bietet-jedes-framework">Vergleich: Was bietet jedes Framework?</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LangChain4j</th>
+<th>Spring AI</th>
+<th>harnessj-mini (eigen)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chat-Abstraktion</td>
+<td><code>ChatLanguageModel</code></td>
+<td><code>ChatModel</code> / <code>ChatClient</code></td>
+<td><code>Model</code> Interface</td>
+</tr>
+<tr>
+<td>Tool-Calling</td>
+<td><code>@Tool</code> + <code>AiServices</code></td>
+<td><code>@Tool</code> + <code>ToolCallingManager</code></td>
+<td>Manuell (<code>dispatch</code>)</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td><code>StreamingChatLanguageModel</code></td>
+<td><code>ChatClient.stream()</code> (Flux)</td>
+<td>Nicht implementiert</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td><code>MessageWindowChatMemory</code>, <code>TokenWindowChatMemory</code></td>
+<td><code>MessageWindowChatMemory</code>, Advisors</td>
+<td>In-Memory List</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td><code>DefaultMcpClient</code> + <code>McpToolProvider</code></td>
+<td>MCP Starter (spring-ai-starter-mcp-client)</td>
+<td>Eigenimplementierung</td>
+</tr>
+<tr>
+<td>Guardrails</td>
+<td><code>InputGuardrail</code>, <code>OutputGuardrail</code></td>
+<td><code>SafeGuardAdvisor</code></td>
+<td>PermissionGate</td>
+</tr>
+<tr>
+<td>RAG</td>
+<td><code>DefaultRetrievalAugmentor</code>, <code>ContentRetriever</code></td>
+<td><code>RetrievalAugmentationAdvisor</code>, <code>QuestionAnswerAdvisor</code></td>
+<td>Nicht implementiert</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td><code>SequentialAgent</code>, <code>ParallelAgent</code>, <code>LoopAgent</code>, <code>ConditionalAgent</code>, <code>HumanInTheLoop</code>, <code>SupervisorAgent</code></td>
+<td>Nicht vorhanden (eigene Implementierung)</td>
+<td>Nicht implementiert</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td><code>A2AClientAgent</code>, <code>A2AServerUrlSupplier</code></td>
+<td>Nicht vorhanden</td>
+<td>Nicht implementiert</td>
+</tr>
+<tr>
+<td>Advisors</td>
+<td>Nicht vorhanden</td>
+<td><code>Advisor</code> Chain (Memory, RAG, Safety, Logging)</td>
+<td>Nicht vorhanden</td>
+</tr>
+</tbody>
+</table>
+<h2 id="fazit">Fazit</h2>
+<h3 id="langchain4j-bietet-mehr-fur-den-harness">LangChain4j bietet mehr für den Harness:</h3>
+<ul>
+<li><strong>Agentic Workflows</strong> (Sequential, Parallel, Loop, Conditional, HumanInTheLoop, Supervisor) – direkt nutzbar für Phase 11</li>
+<li><strong>MCP-Client</strong> mit Transport-Layer (Stdio, HTTP, WebSocket) – ersetzt Phase 11 Eigenimplementierung</li>
+<li><strong>Guardrails</strong> als First-Class-Citizen – ersetzt Phase 09 PermissionGate teilweise</li>
+<li><strong>RAG-Pipeline</strong> mit Retrievers, Augmentors, Compressors – ersetzt Stufe 16.1 Eigenimplementierung</li>
+<li><strong>Memory</strong> mit Token-basiertem Window – ersetzt Phase 07 Compaction teilweise</li>
+</ul>
+<h3 id="spring-ai-bietet-mehr-fur-den-harness">Spring AI bietet mehr für den Harness:</h3>
+<ul>
+<li><strong>Advisor-Chain</strong> – elegantes Interceptoren-Pattern für Memory, RAG, Safety, Logging</li>
+<li><strong>ChatClient</strong> – Fluent API, einfacher als LangChain4j Builder</li>
+<li><strong>Autoconfiguration</strong> – Spring Boot Starter für alle Komponenten</li>
+<li><strong>ToolCallingManager</strong> – zentrale Orchestrierung von Tool-Calls</li>
+<li><strong>RAG-Advisor</strong> – RAG als Advisor statt als Pipeline</li>
+</ul>
+<h3 id="empfehlung">Empfehlung</h3>
+<p>Für einen <strong>Java Agent-Harness</strong> sind beide Frameworks geeignet, aber:</p>
+<ol>
+<li><strong>LangChain4j</strong> ist besser für <strong>Agentic Workflows</strong> (Multi-Agent, Supervisor, Conditional, Loop) und <strong>MCP</strong> (eigener Client mit Transport-Layer).</li>
+<li><strong>Spring AI</strong> ist besser für <strong>Advisor-basierte Architektur</strong> (Memory, RAG, Safety als Interceptoren) und <strong>Spring Boot Integration</strong> (Autoconfiguration).</li>
+<li><strong>harnessj-mini</strong> (eigen) ist besser für <strong>Verständnis</strong> (kein Framework-Magic, alles sichtbar).</li>
+</ol>
+<h3 id="nutzung-im-lehrbuch">Nutzung im Lehrbuch</h3>
+<ul>
+<li><strong>Phasen 00–09:</strong> Eigenimplementierung (harnessj-mini-Stil) für Verständnis</li>
+<li><strong>Phase 10+:</strong> Framework-spezifische Varianten (LangChain4j und Spring AI) als Alternative zeigen</li>
+<li><strong>Stufe 16:</strong> LangChain4j Agentic Workflows + Spring AI Advisors als Fortgeschrittenen-Thema</li>
+</ul>
+<div class="nav-bar"><a href="Lernpfad.html">← Lernpfad – Mein Java Coding Agent</a><a href="index.html">Startseite</a><a href="Glossar.html">Glossar →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kapitel 12 – Permission Gate – Mein Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 Mein Java Coding Agent</a>
+<div class="part-title">Teil I: Theorie</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> Wie LLMs funktionieren</a></li>
+<li><a href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agentenarchitektur</a></li>
+</ul>
+<div class="part-title">Teil II: Setup &amp; LLM-Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Projekt-Setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Projekt-Setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Projekt-Setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM-Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM-Call (Spring AI)</a></li>
+<li><a href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM-Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chatfenster (links) + Property Panel (rechts)</a></li>
+</ul>
+<div class="part-title">Teil III: Tools &amp; Agent-Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool-Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool-Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool-Surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent-Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent-Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent-Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Kontext-Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Kontext-Discovery (Spring AI)</a></li>
+<li><a href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Kontext-Discovery</a></li>
+</ul>
+<div class="part-title">Teil IV: Härtung</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Fehlerbehandlung &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Fehlerbehandlung &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Fehlerbehandlung &amp; Retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck Detection &amp; Malformed-Handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck Detection &amp; Malformed-Handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck Detection &amp; Malformed-Handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a class="active" href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Teil V: Erweiterungen</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistenz (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistenz (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistenz</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagenten (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagenten (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagenten</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Abschluss &amp; Härtung (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Abschluss &amp; Härtung (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Abschluss &amp; Härtung</a></li>
+</ul>
+<div class="part-title">Teil VI: Framework-Beispiele</div>
+<ul>
+<li><a href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Gedächtnis, RAG und Wissenszugriff</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j Beispiele</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI Beispiele</a></li>
+</ul>
+<div class="part-title">Dokumente</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Inhaltsverzeichnis</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Lernpfad</a></li>
+<li><a href="../Glossar.html">Glossar</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Kapitel 12 – Permission Gate</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">Mein Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><strong>Deutsch</strong> | <a href="../../en/book/Kapitel-12_Permission_Gate.html">English</a></span></div>
+<div class="content">
+<h1 id="kapitel-12-permission-gate">Kapitel 12 – Permission Gate</h1>
+<h2 id="lernziele">Lernziele</h2>
+<ul>
+<li>Tool-Aufrufe vor Ausführung prüfen: PLAN (nur lesen), DEFAULT (lesen erlaubt, schreiben fragen), YOLO (alles erlaubt).</li>
+<li>Das Permission Gate in den Agent-Loop integrieren.</li>
+<li>Verstehen, warum Sicherheit eine externe Invariante ist.</li>
+</ul>
+<h2 id="theorie">Theorie</h2>
+<h3 id="sicherheit-als-externe-invariante">Sicherheit als externe Invariante</h3>
+<p>Das Modell kann keine zuverlässige Sicherheitsentscheidung über seine eigenen Rechte treffen. Ein Angreifer muss nicht direkt mit dem Modell sprechen, wenn er einen vom Agenten gelesenen Inhalt manipulieren kann (Prompt Injection, Kapitel 01). Autorisierung ist deshalb eine <strong>externe Invariante</strong>: Sie wird vom Host geprüft, unabhängig davon, was das Modell „will".</p>
+<p><strong>Deny-by-Default.</strong> Was nicht ausdrücklich erlaubt ist, ist verboten. Eine Allowlist ist robuster als eine Blocklist, weil sie unbekannte Fälle nicht automatisch durchlässt.</p>
+<p><strong>Defense-in-Depth.</strong> Mehrere voneinander unabhängige Maßnahmen:</p>
+<ol>
+<li>Minimale Daten (das Modell sieht nur, was es braucht).</li>
+<li>Policy-Checker außerhalb des Modells.</li>
+<li>Isolierter Prozess (begrenzt Schäden).</li>
+<li>Netzwerkregeln (verhindern unzulässige Ziele).</li>
+<li>Audit-Ereignisse (ermöglichen Untersuchung).</li>
+</ol>
+<p>Keine Maßnahme allein deckt alle Fehlerklassen ab.</p>
+<h3 id="bindung-an-die-tatsachliche-aktion">Bindung an die tatsächliche Aktion</h3>
+<p>Eine Freigabe muss an die <strong>konkrete</strong> Aktion gebunden sein. Ändert sich Ziel, Inhalt oder Ressource zwischen Prüfung/Freigabe und Ausführung, ist die Freigabe ungültig – sonst entsteht ein <strong>TOCTOU</strong>-Problem (Time-of-Check to Time-of-Use).</p>
+<p><strong>Confused Deputy.</strong> Der Agent darf nicht mit seinen eigenen Rechten Dinge tun, die der Benutzer nicht autorisiert hat. Die Freigabe muss vom Benutzer für genau diese Aktion kommen, nicht aus einer früheren, allgemeineren Zustimmung abgeleitet werden.</p>
+<h3 id="die-drei-modi">Die drei Modi</h3>
+<table>
+<thead>
+<tr>
+<th>Modus</th>
+<th>Lesen</th>
+<th>Schreiben</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PLAN</td>
+<td>erlaubt</td>
+<td>verweigert</td>
+</tr>
+<tr>
+<td>DEFAULT</td>
+<td>erlaubt</td>
+<td>fragt nach (ASK)</td>
+</tr>
+<tr>
+<td>YOLO</td>
+<td>erlaubt</td>
+<td>erlaubt</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hooks-als-lebenszyklus-erweiterung">Hooks als Lebenszyklus-Erweiterung</h3>
+<p>Ein Hook reagiert auf ein Laufzeitereignis – vor einem Tool-Aufruf, nach der Ausführung oder beim Sitzungsende. Anders als ein Skill muss er nicht vom Modell ausgewählt werden. Das Permission Gate ist selbst ein <strong>Pre-Tool-Hook</strong>.</p>
+<p><strong>Fail-closed.</strong> Fällt eine obligatorische Sicherheitsprüfung aus oder läuft sie in einen Timeout, bleibt die riskante Operation blockiert. Ein optionaler Telemetrie-Hook darf dagegen mit dokumentiertem Fehler fortfahren. Diese Unterscheidung muss explizit im Host-Vertrag stehen.</p>
+<p><strong>Grenzen.</strong> Ein Hook ist kein Ersatz für die zentrale Autorisierung: Wird er deaktiviert oder umgangen, muss die darunterliegende Dateisystem- und Identitätsgrenze weiterhin bestehen. Hooks brauchen Timeouts, klare Fehlersemantik und Schutz vor Rekursion (ein Hook darf nicht erneut denselben Hook auslösen). Teste erlaubten Aufruf, Ablehnung und Timeout getrennt.</p>
+<h3 id="human-in-the-loop">Human in the Loop</h3>
+<p>Menschliche Freigabe ist ein <strong>Zustandsübergang</strong>, keine allgemeine Bestätigung:</p>
+<div class="mermaid">
+stateDiagram-v2
+    Proposed --&gt; AwaitingApproval
+    AwaitingApproval --&gt; Approved: konkreter Vorschlag bestätigt
+    AwaitingApproval --&gt; Rejected: abgelehnt
+    AwaitingApproval --&gt; Expired: Frist abgelaufen
+    Approved --&gt; Executing: unveränderter Vorschlag und Policy gültig
+    Executing --&gt; Verified
+</div>
+<p><strong>Bindung an die Aktion.</strong> Der Host speichert Benutzeridentität, Zeitpunkt und einen Hash des freigegebenen Vorschlags (Ziel, Inhalt, erwartete Wirkung). Ändert sich die Nutzlast zwischen Freigabe und Ausführung, ist die Freigabe ungültig. Bei Wiederaufnahme sind aktuelle Berechtigungen und Ressourcenstatus erneut zu prüfen.</p>
+<p><strong>Freigabe-Ermüdung.</strong> Zu viele Freigaben führen dazu, dass Benutzer routinemäßig bestätigen. Risikobasierte Gates für irreversible oder externe Aktionen sind sinnvoller als eine Bestätigung jedes Lesezugriffs. Gruppiere zusammenhängende, reversible Änderungen – aber verstecke unterschiedliche Risiken nicht.</p>
+<p><strong>Ablehnung, Ablauf und geänderte Nutzlast</strong> dürfen zu keiner Aktion führen. Eine Freigabe ist Zustimmung zu einer konkreten Aktion, keine Aufhebung anderer Sicherheitsbedingungen.</p>
+<h2 id="permission-gate-als-diagramme">Permission-Gate als Diagramme</h2>
+<h3 id="ask-dialog-sequenzdiagramm">Ask-Dialog Sequenzdiagramm</h3>
+<div class="mermaid">
+sequenceDiagram
+    participant M as Modell
+    participant H as Host (Java)
+    participant U as UI / Nutzer
+    M-&gt;&gt;H: Tool-Call (z. B. write_file)
+    H-&gt;&gt;H: permissionGate.check() -&gt; ASK
+    H-&gt;&gt;U: Dialog: "write_file ausführen?"
+    U--&gt;&gt;H: Bestätigen / Ablehnen
+    alt Bestätigt
+        H-&gt;&gt;H: Tool ausführen
+        H-&gt;&gt;M: Tool-Ergebnis
+    else Abgelehnt
+        H-&gt;&gt;M: ERROR: permission denied
+    end
+</div>
+<h3 id="permission-entscheidungsbaum">Permission-Entscheidungsbaum</h3>
+<div class="mermaid">
+flowchart TD
+    Tool[Tool-Call] --&gt; Mode{Modus?}
+    Mode --&gt;|YOLO| Allow1[ALLOW]
+    Mode --&gt;|PLAN| RO{Read-only?}
+    RO --&gt;|Ja| Allow2[ALLOW]
+    RO --&gt;|Nein| Deny[DENY]
+    Mode --&gt;|DEFAULT| RO2{Read-only?}
+    RO2 --&gt;|Ja| Allow3[ALLOW]
+    RO2 --&gt;|Nein| Ask[ASK]
+</div>
+<h2 id="implementierung">Implementierung</h2>
+<h3 id="schritt-121-permissiongate-interface">Schritt 12.1 – PermissionGate Interface</h3>
+<p><strong>Datei: <code>src/main/java/de/augmentia/harness/core/PermissionGate.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.UUID</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">PermissionGate</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">enum</span><span class="w"> </span><span class="n">Mode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">PLAN</span><span class="p">,</span><span class="w"> </span><span class="n">DEFAULT</span><span class="p">,</span><span class="w"> </span><span class="n">YOLO</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">enum</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ALLOW</span><span class="p">,</span><span class="w"> </span><span class="n">ASK</span><span class="p">,</span><span class="w"> </span><span class="n">DENY</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">Decision</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">);</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * Nur für Rückwärtskompatibilität: ASK wird als "nicht erlaubt" behandelt.</span>
+<span class="cm">     * Der Agent-Loop muss {@link #check(String, Map)} verwenden, sonst kann</span>
+<span class="cm">     * eine Freigabe nie eintreten.</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">allow</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">ALLOW</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="n">Mode</span><span class="w"> </span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">DefaultPermissionGate</span><span class="p">(</span><span class="n">mode</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Wird vom Harness aufgerufen, wenn die Entscheidung ASK lautet. */</span>
+<span class="w">    </span><span class="nd">@FunctionalInterface</span>
+<span class="w">    </span><span class="kd">interface</span> <span class="nc">ApprovalHandler</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">approve</span><span class="p">(</span><span class="n">ApprovalRequest</span><span class="w"> </span><span class="n">request</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Unveränderliche Freigabe-Anfrage mit Hash der angezeigten Argumente. */</span>
+<span class="w">    </span><span class="kd">record</span> <span class="nc">ApprovalRequest</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">argsHash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">ApprovalRequest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">args</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">args</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">ApprovalRequest</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">snapshot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">args</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">args</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ApprovalRequest</span><span class="p">(</span><span class="n">UUID</span><span class="p">.</span><span class="na">randomUUID</span><span class="p">().</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">snapshot</span><span class="p">,</span>
+<span class="w">                </span><span class="n">ApprovalHash</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">snapshot</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span> <span class="nc">DefaultPermissionGate</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Mode</span><span class="w"> </span><span class="n">mode</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">DefaultPermissionGate</span><span class="p">(</span><span class="n">Mode</span><span class="w"> </span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mode</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Mode</span><span class="p">.</span><span class="na">YOLO</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">ALLOW</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Mode</span><span class="p">.</span><span class="na">PLAN</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">isReadOnly</span><span class="p">(</span><span class="n">toolName</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">ALLOW</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">DENY</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// DEFAULT: lesen erlaubt, schreiben fragen</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">isReadOnly</span><span class="p">(</span><span class="n">toolName</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">ALLOW</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">ASK</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">isReadOnly</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">toolName</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">"read_"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">toolName</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"list_files"</span><span class="p">)</span>
+<span class="w">            </span><span class="o">||</span><span class="w"> </span><span class="n">toolName</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"search_documents"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">toolName</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"describe_table"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-122-integration-im-loop">Schritt 12.2 – Integration im Loop</h3>
+<div class="highlight"><pre><span></span><code><span class="kd">private</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">permissionGate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">DEFAULT</span><span class="p">);</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalHandler</span><span class="w"> </span><span class="n">approvalHandler</span><span class="p">;</span><span class="w">  </span><span class="c1">// null = fail-closed (Default)</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="nf">MinimalHarness</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">Tools</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">maxCost</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">permissionGate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="n">maxCost</span><span class="p">);</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="na">permissionGate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">permissionGate</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="nf">MinimalHarness</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">Tools</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">maxCost</span><span class="p">,</span>
+<span class="w">                      </span><span class="kt">int</span><span class="w"> </span><span class="n">compactAtTokens</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">wallClockMaxMs</span><span class="p">,</span>
+<span class="w">                      </span><span class="kt">int</span><span class="w"> </span><span class="n">maxRetries</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">retryBackoffMs</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">permissionGate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="n">maxCost</span><span class="p">,</span><span class="w"> </span><span class="n">compactAtTokens</span><span class="p">,</span><span class="w"> </span><span class="n">wallClockMaxMs</span><span class="p">,</span>
+<span class="w">         </span><span class="n">maxRetries</span><span class="p">,</span><span class="w"> </span><span class="n">retryBackoffMs</span><span class="p">);</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="na">permissionGate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">permissionGate</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">synchronized</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">setApprovalHandler</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalHandler</span><span class="w"> </span><span class="n">handler</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="na">approvalHandler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">handler</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">safeArgs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">call</span><span class="p">.</span><span class="na">args</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">call</span><span class="p">.</span><span class="na">args</span><span class="p">();</span>
+<span class="n">PermissionGate</span><span class="p">.</span><span class="na">Decision</span><span class="w"> </span><span class="n">decision</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">permissionGate</span><span class="p">.</span><span class="na">check</span><span class="p">(</span><span class="n">call</span><span class="p">.</span><span class="na">name</span><span class="p">(),</span><span class="w"> </span><span class="n">safeArgs</span><span class="p">);</span>
+
+<span class="kt">boolean</span><span class="w"> </span><span class="n">allowed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">decision</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="n">ALLOW</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="n">DENY</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="n">ASK</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">requestApproval</span><span class="p">(</span><span class="n">call</span><span class="p">);</span>
+<span class="p">};</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">allowed</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"ERROR: permission denied for "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">call</span><span class="p">.</span><span class="na">name</span><span class="p">();</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tools</span><span class="p">.</span><span class="na">dispatch</span><span class="p">(</span><span class="n">call</span><span class="p">.</span><span class="na">name</span><span class="p">(),</span><span class="w"> </span><span class="n">safeArgs</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-122b-ask-im-harness">Schritt 12.2b – ASK im Harness und Hash-Bindung</h3>
+<p>Die Entscheidung <code>ASK</code> darf nicht sofort als „verweigert" enden. Der Harness bekommt einen <code>ApprovalHandler</code>; ohne Handler bleibt es beim sicheren Default <code>false</code> (fail-closed).</p>
+<div class="highlight"><pre><span></span><code><span class="cm">/** Fragt den Menschen – oder antwortet fail-closed, wenn kein Handler gesetzt ist. */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">requestApproval</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">ToolCall</span><span class="w"> </span><span class="n">call</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">approvalHandler</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span><span class="w">  </span><span class="c1">// Default: keine Freigabe ohne explizite Entscheidung</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">snapshot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">call</span><span class="p">.</span><span class="na">args</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">call</span><span class="p">.</span><span class="na">args</span><span class="p">());</span>
+<span class="w">    </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="w"> </span><span class="n">request</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">call</span><span class="p">.</span><span class="na">name</span><span class="p">(),</span><span class="w"> </span><span class="n">snapshot</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="n">approved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">approvalHandler</span><span class="p">.</span><span class="na">approve</span><span class="p">(</span><span class="n">request</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// TOCTOU-Schutz: Nur ausführen, wenn die Argumente unverändert sind.</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">approved</span>
+<span class="w">        </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="na">argsHash</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="n">ApprovalHash</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">call</span><span class="p">.</span><span class="na">name</span><span class="p">(),</span><span class="w"> </span><span class="n">call</span><span class="p">.</span><span class="na">args</span><span class="p">()));</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Datei: <code>src/main/java/de/augmentia/harness/core/ApprovalHash.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.fasterxml.jackson.databind.ObjectMapper</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.charset.StandardCharsets</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.security.MessageDigest</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.HexFormat</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.TreeMap</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Bindet eine Freigabe an exakt die Argumente, die angezeigt wurden.</span>
+<span class="cm"> * Verhindert TOCTOU-Angriffe, bei denen args zwischen Dialog und Ausführung</span>
+<span class="cm"> * manipuliert werden.</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ApprovalHash</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ObjectMapper</span><span class="w"> </span><span class="n">JSON</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ObjectMapper</span><span class="p">();</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="nf">ApprovalHash</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">of</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">canonical</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JSON</span><span class="p">.</span><span class="na">writeValueAsString</span><span class="p">(</span>
+<span class="w">                </span><span class="k">new</span><span class="w"> </span><span class="n">TreeMap</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">args</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">args</span><span class="p">));</span>
+<span class="w">            </span><span class="n">MessageDigest</span><span class="w"> </span><span class="n">digest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MessageDigest</span><span class="p">.</span><span class="na">getInstance</span><span class="p">(</span><span class="s">"SHA-256"</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">hash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">digest</span><span class="p">.</span><span class="na">digest</span><span class="p">(</span>
+<span class="w">                </span><span class="p">(</span><span class="n">toolName</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"|"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">canonical</span><span class="p">).</span><span class="na">getBytes</span><span class="p">(</span><span class="n">StandardCharsets</span><span class="p">.</span><span class="na">UTF_8</span><span class="p">));</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">HexFormat</span><span class="p">.</span><span class="na">of</span><span class="p">().</span><span class="na">formatHex</span><span class="p">(</span><span class="n">hash</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"Cannot hash approval request"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-122c-pending-approvals">Schritt 12.2c – Pending-Approval-Store für das Web-UI</h3>
+<p>Im Web-Modus wartet der Agent-Thread mit Timeout, während das Frontend den Dialog zeigt. Die Freigabe ist an den Hash der angezeigten Argumente gebunden – ein zwischenzeitlich verändertes Argument macht die Freigabe ungültig.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.Duration</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Hält offene Freigaben, bis das Frontend entscheidet oder das Timeout greift.</span>
+<span class="cm"> * Der Agent-Thread blockiert in {@link #await(PermissionGate.ApprovalRequest)}; die HTTP-Schicht</span>
+<span class="cm"> * ruft parallel {@link #decide(String, boolean, String)} auf.</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PendingApprovalStore</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Entry</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="w"> </span><span class="n">request</span><span class="p">,</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="n">Boolean</span><span class="o">&gt;</span><span class="w"> </span><span class="n">decision</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Entry</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Duration</span><span class="w"> </span><span class="n">timeout</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">PendingApprovalStore</span><span class="p">(</span><span class="n">Duration</span><span class="w"> </span><span class="n">timeout</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">timeout</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Legt eine Freigabe mit der vom Harness erzeugten ID an. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="w"> </span><span class="n">request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">pending</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="na">id</span><span class="p">(),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Entry</span><span class="p">(</span><span class="n">request</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;&gt;</span><span class="p">()));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Wartet (mit Timeout) auf die Entscheidung; Timeout = fail-closed. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">await</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="w"> </span><span class="n">request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">register</span><span class="p">(</span><span class="n">request</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Entry</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="na">id</span><span class="p">());</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">entry</span><span class="p">.</span><span class="na">decision</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="n">timeout</span><span class="p">.</span><span class="na">toMillis</span><span class="p">(),</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">MILLISECONDS</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">TimeoutException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">ExecutionException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">pending</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="na">id</span><span class="p">());</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * Entscheidet eine Freigabe. Der Hash muss exakt zu den angezeigten</span>
+<span class="cm">     * Argumenten passen (TOCTOU-Schutz).</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">decide</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">approved</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">argsHash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Entry</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">entry</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">entry</span><span class="p">.</span><span class="na">request</span><span class="p">().</span><span class="na">argsHash</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="n">argsHash</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">entry</span><span class="p">.</span><span class="na">decision</span><span class="p">().</span><span class="na">complete</span><span class="p">(</span><span class="n">approved</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">ApprovalRequest</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">list</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="na">values</span><span class="p">().</span><span class="na">stream</span><span class="p">().</span><span class="na">map</span><span class="p">(</span><span class="n">Entry</span><span class="p">::</span><span class="n">request</span><span class="p">).</span><span class="na">toList</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Datei: <code>src/main/java/de/augmentia/harness/web/ApprovalHttpHandler.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.web</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.fasterxml.jackson.databind.JsonNode</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.sun.net.httpserver.HttpExchange</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.sun.net.httpserver.HttpHandler</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">de.augmentia.harness.core.PendingApprovalStore</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.io.IOException</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.URLDecoder</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.charset.StandardCharsets</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * POST /api/approvals/{id}/decide</span>
+<span class="cm"> * Body: {"approved": true, "argsHash": "..."}</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ApprovalHttpHandler</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">HttpHandler</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">PendingApprovalStore</span><span class="w"> </span><span class="n">store</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">ApprovalHttpHandler</span><span class="p">(</span><span class="n">PendingApprovalStore</span><span class="w"> </span><span class="n">store</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">store</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">HttpExchange</span><span class="w"> </span><span class="n">exchange</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="s">"POST"</span><span class="p">.</span><span class="na">equalsIgnoreCase</span><span class="p">(</span><span class="n">exchange</span><span class="p">.</span><span class="na">getRequestMethod</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">writeError</span><span class="p">(</span><span class="n">exchange</span><span class="p">,</span><span class="w"> </span><span class="mi">405</span><span class="p">,</span><span class="w"> </span><span class="s">"Method not allowed"</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">parts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exchange</span><span class="p">.</span><span class="na">getRequestURI</span><span class="p">().</span><span class="na">getPath</span><span class="p">().</span><span class="na">split</span><span class="p">(</span><span class="s">"/"</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// ["", "api", "approvals", "{id}", "decide"]</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">parts</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="s">"decide"</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">parts</span><span class="o">[</span><span class="mi">4</span><span class="o">]</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">writeError</span><span class="p">(</span><span class="n">exchange</span><span class="p">,</span><span class="w"> </span><span class="mi">404</span><span class="p">,</span><span class="w"> </span><span class="s">"Not found"</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">URLDecoder</span><span class="p">.</span><span class="na">decode</span><span class="p">(</span><span class="n">parts</span><span class="o">[</span><span class="mi">3</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">StandardCharsets</span><span class="p">.</span><span class="na">UTF_8</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">JsonNode</span><span class="w"> </span><span class="n">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">MAPPER</span><span class="p">.</span><span class="na">readTree</span><span class="p">(</span><span class="n">HttpJson</span><span class="p">.</span><span class="na">readBody</span><span class="p">(</span><span class="n">exchange</span><span class="p">));</span>
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="n">approved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"approved"</span><span class="p">).</span><span class="na">asBoolean</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">argsHash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="na">path</span><span class="p">(</span><span class="s">"argsHash"</span><span class="p">).</span><span class="na">asText</span><span class="p">(</span><span class="s">""</span><span class="p">);</span>
+
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">store</span><span class="p">.</span><span class="na">decide</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">approved</span><span class="p">,</span><span class="w"> </span><span class="n">argsHash</span><span class="p">);</span>
+<span class="w">        </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">writeJson</span><span class="p">(</span><span class="n">exchange</span><span class="p">,</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"ok"</span><span class="p">,</span><span class="w"> </span><span class="n">ok</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Verdrahtung in <code>HarnessApplication</code>:</p>
+<div class="highlight"><pre><span></span><code>PendingApprovalStore approvals = new PendingApprovalStore(Duration.ofSeconds(60));
+harness.setApprovalHandler(approvals::await);
+server.createContext("/api/approvals", new ApprovalHttpHandler(approvals));
+</code></pre></div>
+<h3 id="schritt-123-deny-by-default-mit-regeln-optional">Schritt 12.3 – Deny-by-Default mit Regeln (optional)</h3>
+<p>Erweiterte Variante: Regel-basierte Permission-Engine.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RuleBasedPermissionGate</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">PermissionGate</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Rule</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rules</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Rule</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">action</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">resource</span><span class="p">,</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="n">effect</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Decision</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Decision</span><span class="p">.</span><span class="na">DENY</span><span class="p">;</span><span class="w"> </span><span class="c1">// deny by default</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Rule</span><span class="w"> </span><span class="n">rule</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">rules</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">matches</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rule</span><span class="p">.</span><span class="na">effect</span><span class="p">();</span><span class="w"> </span><span class="c1">// letzte passende Regel gewinnt</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">Rule</span><span class="w"> </span><span class="n">rule</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Wildcard-Matching: "*" = alle, "shell *git*" = Pattern</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">rule</span><span class="p">.</span><span class="na">action</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">"*"</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">rule</span><span class="p">.</span><span class="na">action</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="n">toolName</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="c1">// Resource-Matching (vereinfacht)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-124-ui-erweiterung-permission-modus-ask-dialog">Schritt 12.4 – UI-Erweiterung: Permission-Modus + Ask-Dialog</h3>
+<p>Property Panel: Dropdown für Permission-Modus.</p>
+<div class="highlight"><pre><span></span><code><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="kd">class</span><span class="o">=</span><span class="s2">"prop-group"</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="nx">h3</span><span class="o">&gt;</span><span class="nx">Permissions</span><span class="o">&lt;</span><span class="err">/h3&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="kd">class</span><span class="o">=</span><span class="s2">"prop-row"</span><span class="o">&gt;</span>
+<span class="w">        </span><span class="o">&lt;</span><span class="nx">label</span><span class="o">&gt;</span><span class="nx">Mode</span><span class="o">&lt;</span><span class="err">/label&gt;</span>
+<span class="w">        </span><span class="o">&lt;</span><span class="nx">select</span><span class="w"> </span><span class="nx">id</span><span class="o">=</span><span class="s2">"perm-mode"</span><span class="w"> </span><span class="nx">onchange</span><span class="o">=</span><span class="s2">"updatePermMode(this.value)"</span><span class="o">&gt;</span>
+<span class="w">            </span><span class="o">&lt;</span><span class="nx">option</span><span class="w"> </span><span class="nx">value</span><span class="o">=</span><span class="s2">"PLAN"</span><span class="o">&gt;</span><span class="nx">PLAN</span><span class="w"> </span><span class="p">(</span><span class="nx">read</span><span class="o">-</span><span class="nx">only</span><span class="p">)</span><span class="o">&lt;</span><span class="err">/option&gt;</span>
+<span class="w">            </span><span class="o">&lt;</span><span class="nx">option</span><span class="w"> </span><span class="nx">value</span><span class="o">=</span><span class="s2">"DEFAULT"</span><span class="w"> </span><span class="nx">selected</span><span class="o">&gt;</span><span class="nx">DEFAULT</span><span class="w"> </span><span class="p">(</span><span class="nx">ask</span><span class="w"> </span><span class="nx">on</span><span class="w"> </span><span class="nx">write</span><span class="p">)</span><span class="o">&lt;</span><span class="err">/option&gt;</span>
+<span class="w">            </span><span class="o">&lt;</span><span class="nx">option</span><span class="w"> </span><span class="nx">value</span><span class="o">=</span><span class="s2">"YOLO"</span><span class="o">&gt;</span><span class="nx">YOLO</span><span class="w"> </span><span class="p">(</span><span class="nx">allow</span><span class="w"> </span><span class="nx">all</span><span class="p">)</span><span class="o">&lt;</span><span class="err">/option&gt;</span>
+<span class="w">        </span><span class="o">&lt;</span><span class="err">/select&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="err">/div&gt;</span>
+<span class="o">&lt;</span><span class="err">/div&gt;</span>
+</code></pre></div>
+<p>Ask-Dialog für DEFAULT-Modus:</p>
+<div class="highlight"><pre><span></span><code><span class="cm">/**</span>
+<span class="cm"> * Zeigt den Ask-Dialog und entscheidet über die Pending-Approval-API.</span>
+<span class="cm"> * Der Agent-Thread wartet serverseitig auf POST /api/approvals/{id}/decide.</span>
+<span class="cm"> */</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">showPermissionDialog</span><span class="p">(</span><span class="nx">request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">modal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s1">'div'</span><span class="p">);</span>
+<span class="w">        </span><span class="nx">modal</span><span class="p">.</span><span class="nx">className</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'modal'</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">modal</span><span class="p">.</span><span class="nx">innerHTML</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span>
+<span class="sb">            &lt;div class="modal-content"&gt;</span>
+<span class="sb">                &lt;h3&gt;Permission Request&lt;/h3&gt;</span>
+<span class="sb">                &lt;p&gt;Tool: &lt;strong&gt;</span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">&lt;/strong&gt;&lt;/p&gt;</span>
+<span class="sb">                &lt;p&gt;Args: &lt;code&gt;</span><span class="si">${</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">args</span><span class="p">)</span><span class="si">}</span><span class="sb">&lt;/code&gt;&lt;/p&gt;</span>
+<span class="sb">                &lt;button id="approve-btn"&gt;Allow&lt;/button&gt;</span>
+<span class="sb">                &lt;button id="deny-btn"&gt;Deny&lt;/button&gt;</span>
+<span class="sb">            &lt;/div&gt;</span>
+<span class="sb">        `</span><span class="p">;</span>
+<span class="w">        </span><span class="nb">document</span><span class="p">.</span><span class="nx">body</span><span class="p">.</span><span class="nx">appendChild</span><span class="p">(</span><span class="nx">modal</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">decide</span><span class="p">(</span><span class="nx">approved</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'/api/approvals/'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">encodeURIComponent</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">'/decide'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span>
+<span class="w">                </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'Content-Type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">approved</span><span class="p">,</span><span class="w"> </span><span class="nx">argsHash</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">argsHash</span><span class="w"> </span><span class="p">})</span>
+<span class="w">            </span><span class="p">});</span>
+<span class="w">            </span><span class="nx">modal</span><span class="p">.</span><span class="nx">remove</span><span class="p">();</span>
+<span class="w">            </span><span class="nx">resolve</span><span class="p">(</span><span class="nx">approved</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="nx">modal</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'#approve-btn'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'click'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">decide</span><span class="p">(</span><span class="kc">true</span><span class="p">));</span>
+<span class="w">        </span><span class="nx">modal</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'#deny-btn'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'click'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">decide</span><span class="p">(</span><span class="kc">false</span><span class="p">));</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="code-review-zusammenfassung">Code-Review (Zusammenfassung)</h2>
+<p>Die Implementierung zeigt:</p>
+<ol>
+<li><strong>PermissionGate-Interface</strong>: <code>check(toolName, args) → Decision</code> (ALLOW/ASK/DENY). Der Host entscheidet, nicht das Modell.</li>
+<li><strong>DefaultPermissionGate</strong>: Drei Modi (PLAN/DEFAULT/YOLO) mit konservativer Read-only-Klassifikation. <code>search_replace</code> ist explizit kein Read-only-Tool.</li>
+<li><strong>Integration im Loop</strong>: Vor jedem Tool-Call wird <code>permissionGate.allow()</code> geprüft. Bei DENY → <code>ERROR: permission denied</code>. Bei ASK → in der UI bestätigen lassen.</li>
+<li><strong>Hooks (optional)</strong>: Lebenszyklus-Erweiterungen (Pre/Post-Tool-Hooks) für Logging, Validierung, etc.</li>
+</ol>
+<h2 id="tests">Tests</h2>
+<p><strong>Datei: <code>src/test/java/de/augmentia/harness/core/PermissionGateTest.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.junit.jupiter.api.Test</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+
+<span class="kn">import static</span><span class="w"> </span><span class="nn">org.junit.jupiter.api.Assertions.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">PermissionGateTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">planModeAllowsRead</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">PLAN</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"read_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">)));</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"list_files"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"directory"</span><span class="p">,</span><span class="w"> </span><span class="s">"."</span><span class="p">)));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">planModeDeniesWrite</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">PLAN</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertFalse</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"write_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">)));</span>
+<span class="w">        </span><span class="n">assertFalse</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"bash"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"cmd"</span><span class="p">,</span><span class="w"> </span><span class="s">"rm -rf /"</span><span class="p">)));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">defaultModeAsksOnWrite</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">DEFAULT</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"read_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">)));</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Decision</span><span class="p">.</span><span class="na">ASK</span><span class="p">,</span>
+<span class="w">            </span><span class="n">gate</span><span class="p">.</span><span class="na">check</span><span class="p">(</span><span class="s">"write_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">)));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">yoloModeAllowsAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">YOLO</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"write_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">)));</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"bash"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"cmd"</span><span class="p">,</span><span class="w"> </span><span class="s">"rm -rf /"</span><span class="p">)));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">askDecisionBlocksExecution</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PermissionGate</span><span class="w"> </span><span class="n">gate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">PermissionGate</span><span class="p">.</span><span class="na">Mode</span><span class="p">.</span><span class="na">DEFAULT</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertFalse</span><span class="p">(</span><span class="n">gate</span><span class="p">.</span><span class="na">allow</span><span class="p">(</span><span class="s">"write_file"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"path"</span><span class="p">,</span><span class="w"> </span><span class="s">"x.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">)));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="abnahmekriterium">Abnahmekriterium</h2>
+<ul>
+<li>[ ] PermissionGate Interface mit PLAN/DEFAULT/YOLO</li>
+<li>[ ] DefaultPermissionGate implementiert isReadOnly-Logik</li>
+<li>[ ] Integration im Agent-Loop</li>
+<li>[ ] PermissionGateTest grün (5 Tests)</li>
+<li>[ ] UI zeigt Permission-Modus Dropdown</li>
+<li>[ ] <code>mvn test</code> grün</li>
+</ul>
+<h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
+<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 12 (Permission Gate) für das Agent-Harness-Projekt.
+
+AUFGABE:
+1. Erstelle PermissionGate.java in core/ mit:
+   - Enum Mode { PLAN, DEFAULT, YOLO }
+   - Enum Decision { ALLOW, ASK, DENY }
+   - Interface: check(toolName, args) → Decision, allow(toolName, args) → boolean
+   - Static factory: of(Mode) → DefaultPermissionGate
+   - DefaultPermissionGate: PLAN=read-only, DEFAULT=ask on write, YOLO=all
+
+2. Integriere PermissionGate in MinimalHarness (vor dispatch):
+   - switch über ALLOW/DENY/ASK
+   - ASK ruft einen ApprovalHandler auf; ohne Handler fail-closed (false)
+   - Freigabe an ApprovalHash(toolName, canonicalArgsJson) binden (TOCTOU-Schutz)
+
+3. Erstelle PermissionGateTest.java mit 5 Tests:
+   - planModeAllowsRead
+   - planModeDeniesWrite
+   - defaultModeAsksOnWrite
+   - yoloModeAllowsAll
+   - askDecisionBlocksExecution
+
+4. Web-Approval (optional):
+   - PendingApprovalStore mit ID und Timeout
+   - POST /api/approvals/{id}/decide mit {approved, argsHash}
+   - Ask-Dialog im UI zeigt Tool + Args und sendet die Entscheidung
+
+AKZEPTANZKRITERIEN:
+- PermissionGate mit 3 Modi
+- DefaultPermissionGate korrekt
+- PermissionGateTest grün (5 Tests)
+- mvn test grün
+
+WICHTIG:
+- isReadOnly: read_* sowie exakte Namen wie list_files, search_documents, describe_table
+- search_replace ist ein Schreib-Tool und niemals read-only
+- deny by default in PLAN mode
+- Code-Kommentare auf Englisch
+</code></pre></div>
+<div class="nav-bar"><a href="Kapitel-12B_Permission_Gate_SpringAI.html">← Kapitel 12B – Permission Gate (Spring AI)</a><a href="../index.html">Startseite</a><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html">Kapitel 13A – Streaming &amp; Persistenz (LangChain4j) →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

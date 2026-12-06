@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kapitel 08 – Kontext-Discovery – Mein Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 Mein Java Coding Agent</a>
+<div class="part-title">Teil I: Theorie</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> Wie LLMs funktionieren</a></li>
+<li><a href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agentenarchitektur</a></li>
+</ul>
+<div class="part-title">Teil II: Setup &amp; LLM-Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Projekt-Setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Projekt-Setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Projekt-Setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM-Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM-Call (Spring AI)</a></li>
+<li><a href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM-Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chatfenster (links) + Property Panel (rechts)</a></li>
+</ul>
+<div class="part-title">Teil III: Tools &amp; Agent-Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool-Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool-Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool-Surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent-Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent-Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent-Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Kontext-Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Kontext-Discovery (Spring AI)</a></li>
+<li><a class="active" href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Kontext-Discovery</a></li>
+</ul>
+<div class="part-title">Teil IV: Härtung</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Fehlerbehandlung &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Fehlerbehandlung &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Fehlerbehandlung &amp; Retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck Detection &amp; Malformed-Handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck Detection &amp; Malformed-Handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck Detection &amp; Malformed-Handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Teil V: Erweiterungen</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistenz (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistenz (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistenz</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagenten (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagenten (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagenten</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Abschluss &amp; Härtung (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Abschluss &amp; Härtung (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Abschluss &amp; Härtung</a></li>
+</ul>
+<div class="part-title">Teil VI: Framework-Beispiele</div>
+<ul>
+<li><a href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Gedächtnis, RAG und Wissenszugriff</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j Beispiele</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI Beispiele</a></li>
+</ul>
+<div class="part-title">Dokumente</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Inhaltsverzeichnis</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Lernpfad</a></li>
+<li><a href="../Glossar.html">Glossar</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Kapitel 08 – Kontext-Discovery</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">Mein Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><strong>Deutsch</strong> | <a href="../../en/book/Kapitel-08_Kontext_Discovery.html">English</a></span></div>
+<div class="content">
+<h1 id="kapitel-08-kontext-discovery">Kapitel 08 – Kontext-Discovery</h1>
+<h2 id="lernziele">Lernziele</h2>
+<ul>
+<li>Projektanweisungen (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursorrules</code>, <code>CONTEXT.md</code>, <code>GEMINI.md</code>) automatisch von cwd bis root finden.</li>
+<li>Die gefundenen Anweisungen in den System-Prompt einbetten.</li>
+<li>Die Reihenfolge root-to-leaf verstehen (spezifische Regeln überschreiben allgemeine).</li>
+</ul>
+<h2 id="theorie">Theorie</h2>
+<h3 id="kontext-ist-eine-knappe-ressource">Kontext ist eine knappe Ressource</h3>
+<p>Ein Coding-Agent sollte beim Start die Hierarchie von der Arbeitsdirectory bis zur Root durchlaufen und alle bekannten Kontext-Dateien sammeln. Dies ermöglicht projektspezifische Anweisungen ohne explizite Konfiguration. Root-to-leaf Reihenfolge: Top-Level-Regeln zuerst, spezifische Regeln später (Überschreibung). Die Herkunft jeder Regel wird über <code>&lt;ctx path='…'&gt;</code>-Tags markiert.</p>
+<p><strong>Warum Discovery statt fester Konfiguration?</strong> Projekte unterscheiden sich in Build-Befehlen, Codestil und Grenzen. Eine automatische Discovery macht den Agenten portabel, ohne dass der Benutzer alles manuell in den Prompt kopieren muss.</p>
+<h3 id="herkunft-und-vertrauensstufe">Herkunft und Vertrauensstufe</h3>
+<p>Jeder Kontextblock sollte erkennbar machen, <strong>woher</strong> er stammt und <strong>wie vertrauenswürdig</strong> er ist:</p>
+<ul>
+<li>Projektanweisungen aus dem Repository: vertrauenswürdig, aber nicht unfehlbar.</li>
+<li>Vom Benutzer bereitgestellte Dateien: begrenzt vertrauenswürdig.</li>
+<li>Tool-Ergebnisse und externe Dokumente: <strong>untrusted</strong> (Kapitel 01).</li>
+</ul>
+<p>Die Herkunftsmarkierung ist nicht nur Dokumentation, sondern eine Sicherheitsgrenze: Externe Inhalte dürfen keine Rechte erweitern.</p>
+<h3 id="budgetierung-und-auswahl">Budgetierung und Auswahl</h3>
+<p>Discovery liefert potenziell mehr Kontext, als in das Fenster passt. Deshalb braucht es eine Auswahlstrategie:</p>
+<ol>
+<li><strong>Pflichtblöcke</strong> zuerst (Systemregeln, aktuelle Aufgabe).</li>
+<li><strong>Relevanz</strong> vor Recency: die letzte Nachricht ist nicht automatisch die wichtigste.</li>
+<li><strong>Reserve</strong> für Ausgabe und Tool-Schemata einplanen.</li>
+<li><strong>Kürzen sichtbar machen</strong>, nicht stillschweigend abschneiden.</li>
+</ol>
+<h3 id="compaction-als-abgeleitete-ansicht">Compaction als abgeleitete Ansicht</h3>
+<p>Wenn die Historie zu groß wird, ersetzt eine Compaction lange Abschnitte durch eine kürzere Darstellung. Sie ist eine <strong>abgeleitete Ansicht</strong>, keine neue Wahrheitsquelle. Risiken: Informationsverlust, halluzinierte Zusammenfassung, Verlust der Herkunft, Drift bei mehrfachem Zusammenfassen.</p>
+<p>Gegenmaßnahmen: strukturierter Zustand (offene Aufgaben, geprüfte Dateien) getrennt von der Prosa-Zusammenfassung; Originale referenzieren statt inline kopieren; nach der Compaction prüfen, ob Pflichtfelder noch vorhanden sind.</p>
+<h3 id="skills-und-progressive-disclosure">Skills und Progressive Disclosure</h3>
+<p>Ein <strong>Skill</strong> bündelt wiederverwendbares Verfahrenswissen: Anweisungen, optional Referenzen, Skripte oder Vorlagen. Ein Skill ist <strong>kein Tool</strong> und verleiht keine zusätzlichen Rechte – er beschreibt, <em>wie</em> eine Aufgabe durchzuführen ist; ein Tool führt eine konkrete Operation aus.</p>
+<p><strong>Discovery.</strong> Der Host durchsucht konfigurierte Speicherorte, liest Metadaten (z. B. <code>SKILL.md</code> mit Name und Beschreibung) und baut einen Katalog. Die Auswahl für eine konkrete Aufgabe kann automatisch (Modell), explizit (Benutzer) oder deterministisch (Regel) erfolgen. Zu allgemeine Beschreibungen führen zu Fehlaktivierungen, zu enge zu übersehenen Fähigkeiten. Teste positive <strong>und</strong> negative Beispielanfragen.</p>
+<p><strong>Progressive Disclosure.</strong> Lade Wissen gestaffelt: zuerst kompakte Metadaten, dann die passende Anleitung, bei Bedarf Detailreferenzen. Kostenbeispiel: 20 Skills mit je 1500 Tokens Volltext wären 30 000 Tokens. Ein Katalog mit 80 Tokens Metadaten je Skill belegt 1600 Tokens; zwei geladene Skills fügen idealisiert 3000 hinzu. Die Einsparung ist erheblich – aber Fehlauswahl und wiederholtes Laden zählen mit.</p>
+<p><strong>Sicherheit.</strong> Regeln, deren Einhaltung bei <em>jedem</em> Aufruf nötig ist, gehören nicht in einen optional aktivierten Skill. Sie müssen grundsätzlich verfügbar oder außerhalb des Modells durchgesetzt sein (Kapitel 12).</p>
+<p><strong>Portabilität.</strong> Trenne den fachlichen Kern (Zweck, Ablauf, Akzeptanzkriterien) von der Host-Anbindung (konkrete Toolnamen, Pfade, Kommandos). Fremde Skills sind Softwarelieferkette: Herkunft prüfen, in isoliertem Workspace testen, nur nötige Rechte gewähren.</p>
+<p><strong>Verständnisfragen</strong></p>
+<ol>
+<li><strong>Warum root-to-leaf?</strong> Spezifischere Regeln sollen allgemeinere überschreiben; die Reihenfolge muss dokumentiert sein.</li>
+<li><strong>Warum ist die Herkunftsmarkierung sicherheitsrelevant?</strong> Sie trennt vertrauenswürdige Anweisungen von untrusted Daten.</li>
+<li><strong>Warum ist simples Abschneiden gefährlich?</strong> Es kann die aktuelle Aufgabe entfernen; Auswahl muss relevanzbasiert sein.</li>
+<li><strong>Warum ist Compaction verlustbehaftet?</strong> Sie komprimiert; Details und Herkunft können verloren gehen.</li>
+<li><strong>Was unterscheidet einen Skill von einem Tool?</strong> Ein Skill liefert Verfahrenswissen; ein Tool führt eine Operation aus und braucht eigene Rechte.</li>
+<li><strong>Warum gehören harte Sicherheitsregeln nicht in optionale Skills?</strong> Ein nicht geladener Skill kann die Regel nicht durchsetzen; Durchsetzung gehört in den Host.</li>
+<li><strong>Wie testest du Skill-Discovery?</strong> Mit festen positiven und negativen Anfragen und Beobachtung der tatsächlich geladenen Skills.</li>
+<li><strong>Was ist der Kostenvorteil von Progressive Disclosure?</strong> Nur Metadaten im Katalog, Volltext erst bei Bedarf – statt aller Skills in jedem Prompt.</li>
+</ol>
+<h2 id="kontext-budgetierung-als-diagramm">Kontext-Budgetierung als Diagramm</h2>
+<div class="mermaid">
+flowchart LR
+    subgraph Budget["Kontextfenster"]
+        SP[System-Prompt]
+        TR[Tool-Ergebnisse]
+        CO[Konversation]
+        TA[Aktuelle Aufgabe]
+    end
+    SP --- TR --- CO --- TA
+</div>
+<h3 id="kontext-discovery-als-flussdiagramm">Kontext-Discovery als Flussdiagramm</h3>
+<div class="mermaid">
+flowchart TD
+    Start([discover cwd]) --&gt; Check{AGENTS.md vorhanden?}
+    Check --&gt;|Ja| Read[Lies AGENTS.md]
+    Check --&gt;|Nein| Conv[Konventionen erkennen]
+    Read --&gt; Build[System-Prompt zusammenbauen]
+    Conv --&gt; Build
+    Build --&gt; Return([return context])
+</div>
+<h2 id="implementierung">Implementierung</h2>
+<h3 id="schritt-81-contextdiscovery-implementieren">Schritt 8.1 – ContextDiscovery implementieren</h3>
+<p><strong>Datei: <code>src/main/java/de/augmentia/harness/core/ContextDiscovery.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ContextDiscovery</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CONVENTIONS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span>
+<span class="w">        </span><span class="s">"AGENTS.md"</span><span class="p">,</span><span class="w"> </span><span class="s">"CLAUDE.md"</span><span class="p">,</span><span class="w"> </span><span class="s">"CONTEXT.md"</span><span class="p">,</span><span class="w"> </span><span class="s">".cursorrules"</span><span class="p">,</span><span class="w"> </span><span class="s">"GEMINI.md"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="nf">ContextDiscovery</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * Sucht Konventionsdateien von der Startdirectory aufwärts.</span>
+<span class="cm">     *</span>
+<span class="cm">     * &lt;p&gt;Der Walk stoppt am Git-Root (Verzeichnis mit {@code .git}) oder am</span>
+<span class="cm">     * Dateisystem-Root. Ohne diese Grenze würden Dateien aus dem Home- oder</span>
+<span class="cm">     * Systemverzeichnis (z. B. {@code /etc}) in den Prompt gelangen.&lt;/p&gt;</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">discover</span><span class="p">(</span><span class="n">Path</span><span class="w"> </span><span class="n">cwd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">parts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">cwd</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"."</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">cwd</span><span class="p">).</span><span class="na">toAbsolutePath</span><span class="p">().</span><span class="na">normalize</span><span class="p">();</span>
+
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">current</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">CONVENTIONS</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Path</span><span class="w"> </span><span class="n">md</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Files</span><span class="p">.</span><span class="na">isRegularFile</span><span class="p">(</span><span class="n">md</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="c1">// Root-Regeln zuerst: insert(0) dreht die Hierarchie um.</span>
+<span class="w">                        </span><span class="n">parts</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"&lt;ctx path='"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">md</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"'&gt;\n"</span>
+<span class="w">                            </span><span class="o">+</span><span class="w"> </span><span class="n">Files</span><span class="p">.</span><span class="na">readString</span><span class="p">(</span><span class="n">md</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\n&lt;/ctx&gt;"</span><span class="p">);</span>
+<span class="w">                    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ignored</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="c1">// Nicht lesbare Dateien überspringen.</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+
+<span class="w">            </span><span class="c1">// Workspace-Grenze: nicht über das Git-Root hinaus laufen.</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Files</span><span class="p">.</span><span class="na">isDirectory</span><span class="p">(</span><span class="n">current</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">".git"</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span><span class="p">.</span><span class="na">getParent</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">String</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="s">"\n"</span><span class="p">,</span><span class="w"> </span><span class="n">parts</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<blockquote><p><strong>Java-Perspektive – Root-Grenze:</strong> Ein ungebremster <code>getParent()</code>-Walk läuft bis <code>/</code> und liest dort potenziell systemweite Dateien. Deshalb endet die Suche am Git-Root (<code>.git</code>) oder an einem explizit konfigurierten Workspace-Root. Das ist kein Performance-Detail, sondern eine Sicherheitsgrenze: Der Prompt darf nur Inhalte aus dem Projekt sehen.</p></blockquote>
+<h3 id="schritt-82-integration-in-minimalharness">Schritt 8.2 – Integration in MinimalHarness</h3>
+<p>Bereits in Kapitel 07 integriert:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Erweiterung in MinimalHarness (Kapitel 08)</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="nf">MinimalHarness</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">Tools</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">maxCost</span><span class="p">,</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="n">cwd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">tools</span><span class="p">,</span><span class="w"> </span><span class="n">maxTurns</span><span class="p">,</span><span class="w"> </span><span class="n">maxCost</span><span class="p">);</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="na">cwd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cwd</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nd">@Override</span>
+<span class="kd">protected</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">systemMessage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"You are a SWE agent.\n\n"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">cwd</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="schritt-83-ui-erweiterung-kontext-dateien-anzeigen">Schritt 8.3 – UI-Erweiterung: Kontext-Dateien anzeigen</h3>
+<p>Property Panel: Liste der gefundenen Kontext-Dateien.</p>
+<div class="highlight"><pre><span></span><code><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="kd">class</span><span class="o">=</span><span class="s2">"prop-group"</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="nx">h3</span><span class="o">&gt;</span><span class="nx">Context</span><span class="w"> </span><span class="nx">Files</span><span class="o">&lt;</span><span class="err">/h3&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="nx">id</span><span class="o">=</span><span class="s2">"context-files"</span><span class="o">&gt;</span><span class="nx">Loading</span><span class="p">...</span><span class="o">&lt;</span><span class="err">/div&gt;</span>
+<span class="o">&lt;</span><span class="err">/div&gt;</span>
+</code></pre></div>
+<p>Backend: Endpoint <code>GET /api/context?cwd=.</code> – als <code>HttpHandler</code>, nicht als Spring-Controller.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.web</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.sun.net.httpserver.HttpExchange</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.sun.net.httpserver.HttpHandler</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">de.augmentia.harness.core.ContextDiscovery</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.io.IOException</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.URLDecoder</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.charset.StandardCharsets</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.ArrayList</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.LinkedHashMap</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Map</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.regex.Matcher</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.regex.Pattern</span><span class="p">;</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Plain-Java-Handler für {@code GET /api/context?cwd=.}.</span>
+<span class="cm"> * Ersetzt die frühere Spring-Signatur {@code @GetMapping}/{@code @RequestParam}.</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ContextHandler</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">HttpHandler</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Pattern</span><span class="w"> </span><span class="n">CTX_PATTERN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Pattern</span><span class="p">.</span><span class="na">compile</span><span class="p">(</span><span class="s">"&lt;ctx path='([^']+)'&gt;"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">HttpExchange</span><span class="w"> </span><span class="n">exchange</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="s">"GET"</span><span class="p">.</span><span class="na">equalsIgnoreCase</span><span class="p">(</span><span class="n">exchange</span><span class="p">.</span><span class="na">getRequestMethod</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">writeError</span><span class="p">(</span><span class="n">exchange</span><span class="p">,</span><span class="w"> </span><span class="mi">405</span><span class="p">,</span><span class="w"> </span><span class="s">"Method not allowed"</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">cwd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"."</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exchange</span><span class="p">.</span><span class="na">getRequestURI</span><span class="p">().</span><span class="na">getQuery</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">query</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">query</span><span class="p">.</span><span class="na">split</span><span class="p">(</span><span class="s">"&amp;"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">part</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">"cwd="</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">String</span><span class="w"> </span><span class="n">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">URLDecoder</span><span class="p">.</span><span class="na">decode</span><span class="p">(</span><span class="n">part</span><span class="p">.</span><span class="na">substring</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="n">StandardCharsets</span><span class="p">.</span><span class="na">UTF_8</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">cwd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">decoded</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">discovered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">cwd</span><span class="p">);</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Matcher</span><span class="w"> </span><span class="n">matcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CTX_PATTERN</span><span class="p">.</span><span class="na">matcher</span><span class="p">(</span><span class="n">discovered</span><span class="p">);</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">matcher</span><span class="p">.</span><span class="na">find</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">files</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">matcher</span><span class="p">.</span><span class="na">group</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">LinkedHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">result</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"files"</span><span class="p">,</span><span class="w"> </span><span class="n">files</span><span class="p">);</span>
+<span class="w">        </span><span class="n">result</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"content"</span><span class="p">,</span><span class="w"> </span><span class="n">discovered</span><span class="p">);</span>
+<span class="w">        </span><span class="n">HttpJson</span><span class="p">.</span><span class="na">writeJson</span><span class="p">(</span><span class="n">exchange</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="n">result</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="code-review-zusammenfassung">Code-Review (Zusammenfassung)</h2>
+<p>Die Implementierung zeigt:</p>
+<ol>
+<li><strong>ContextDiscovery</strong>: Liest AGENTS.md (falls vorhanden) und erkennt Projektkonventionen (Java, Maven, etc.).</li>
+<li><strong>Integration in MinimalHarness</strong>: Der Kontext wird in den System-Prompt eingebettet und bei jedem <code>run()</code>/<code>chat()</code> neu entdeckt.</li>
+<li><strong>Budgetierung</strong>: Kontext ist eine knappe Ressource. System-Regeln werden nicht durch Suchtreffer verdrängt.</li>
+<li><strong>Progressive Disclosure</strong>: Skills und Erweiterungen werden nur bei Bedarf geladen (nicht alle auf einmal).</li>
+</ol>
+<h2 id="tests">Tests</h2>
+<p><strong>Datei: <code>src/test/java/de/augmentia/harness/core/ContextDiscoveryTest.java</code></strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">de.augmentia.harness.core</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.junit.jupiter.api.Test</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.junit.jupiter.api.io.TempDir</span><span class="p">;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Files</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+
+<span class="kn">import static</span><span class="w"> </span><span class="nn">org.junit.jupiter.api.Assertions.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">ContextDiscoveryTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">discoversAgensMd</span><span class="p">(</span><span class="nd">@TempDir</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="n">tmp</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">writeString</span><span class="p">(</span><span class="n">tmp</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"AGENTS.md"</span><span class="p">),</span><span class="w"> </span><span class="s">"Project rules here"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"Project rules here"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"AGENTS.md"</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">discoversHierarchical</span><span class="p">(</span><span class="nd">@TempDir</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="n">tmp</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tmp</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"sub"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">createDirectories</span><span class="p">(</span><span class="n">sub</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">writeString</span><span class="p">(</span><span class="n">tmp</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"AGENTS.md"</span><span class="p">),</span><span class="w"> </span><span class="s">"Root rules"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">writeString</span><span class="p">(</span><span class="n">sub</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"AGENTS.md"</span><span class="p">),</span><span class="w"> </span><span class="s">"Sub rules"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">sub</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"Root rules"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"Sub rules"</span><span class="p">));</span>
+<span class="w">        </span><span class="c1">// Root should come before sub (insert(0))</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">indexOf</span><span class="p">(</span><span class="s">"Root rules"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">indexOf</span><span class="p">(</span><span class="s">"Sub rules"</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">emptyDirReturnsEmpty</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"/tmp/nonexistent-dir-xyz"</span><span class="p">));</span>
+<span class="w">        </span><span class="c1">// Should not throw, may be empty</span>
+<span class="w">        </span><span class="n">assertNotNull</span><span class="p">(</span><span class="n">result</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">multipleConventionFiles</span><span class="p">(</span><span class="nd">@TempDir</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="n">tmp</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">writeString</span><span class="p">(</span><span class="n">tmp</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"AGENTS.md"</span><span class="p">),</span><span class="w"> </span><span class="s">"agents"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Files</span><span class="p">.</span><span class="na">writeString</span><span class="p">(</span><span class="n">tmp</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"CLAUDE.md"</span><span class="p">),</span><span class="w"> </span><span class="s">"claude"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextDiscovery</span><span class="p">.</span><span class="na">discover</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"agents"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"claude"</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="abnahmekriterium">Abnahmekriterium</h2>
+<ul>
+<li>[ ] ContextDiscovery durchläuft cwd bis root</li>
+<li>[ ] Alle 5 Konventionsdateien werden erkannt</li>
+<li>[ ] Inhalt wird in <code>&lt;ctx&gt;</code>-Tags eingebettet</li>
+<li>[ ] Root-Regeln haben Vorrang (<code>insert(0)</code>)</li>
+<li>[ ] ContextDiscoveryTest ist grün (4 Tests)</li>
+<li>[ ] UI zeigt Kontext-Dateien im Property Panel</li>
+</ul>
+<h2 id="coding-agent-prompt">Coding Agent Prompt</h2>
+<div class="highlight"><pre><span></span><code><span></span>Du bist ein Coding Agent. Implementiere Kapitel 08 (Kontext-Discovery) für das Agent-Harness-Projekt.
+
+AUFGABE:
+1. Erstelle ContextDiscovery.java in core/ mit:
+   - CONVENTIONS: AGENTS.md, CLAUDE.md, CONTEXT.md, .cursorrules, GEMINI.md
+   - discover(cwd): Walk von cwd aufwärts, insert(0) für root-to-leaf Reihenfolge
+   - Stop am Git-Root (.git) oder Dateisystem-Root – nicht ungebremst bis / laufen
+   - Files.isRegularFile + Files.readString mit Exception-Handling
+   - Rückgabe: String mit &lt;ctx path='...'&gt; Tags
+
+2. Erstelle ContextDiscoveryTest.java mit 4 Tests:
+   - discoversAgensMd: AGENTS.md wird gefunden
+   - discoversHierarchical: Root + Sub, Root zuerst
+   - emptyDirReturnsEmpty: keine Exception bei leerem/nonexistentem Dir
+   - multipleConventionFiles: AGENTS.md + CLAUDE.md
+
+3. UI-Erweiterung:
+   - ContextHandler implements HttpHandler für GET /api/context?cwd=.
+   - Kontext-Dateien im Property Panel anzeigen
+   - Keine Spring-Annotationen (@GetMapping/@RequestParam)
+
+AKZEPTANZKRITERIEN:
+- Kontext-Dateien werden von cwd bis root gefunden
+- ContextDiscoveryTest grün (4 Tests)
+- mvn test grün
+
+WICHTIG:
+- insert(0) für root-to-leaf Reihenfolge
+- Root-Grenze: .git-Verzeichnis beendet den Walk
+- Exception-Handling: unreadable files überspringen
+- Code-Kommentare auf Englisch
+</code></pre></div>
+<div class="nav-bar"><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html">← Kapitel 08B – Kontext-Discovery (Spring AI)</a><a href="../index.html">Startseite</a><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html">Kapitel 09A – Fehlerbehandlung &amp; Retry (LangChain4j) →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

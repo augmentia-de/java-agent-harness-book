@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Chapter 02 – Agent Architecture – My Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="../index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 My Java Coding Agent</a>
+<div class="part-title">Part I: Theory</div>
+<ul>
+<li><a href="Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> How LLMs work</a></li>
+<li><a href="Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a class="active" href="Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agent architecture</a></li>
+</ul>
+<div class="part-title">Part II: Setup &amp; LLM Call</div>
+<ul>
+<li><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Project setup (LangChain4j)</a></li>
+<li><a href="Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Project setup (Spring AI)</a></li>
+<li><a href="Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Project setup</a></li>
+<li><a href="Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM Call (LangChain4j)</a></li>
+<li><a href="Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM Call (Spring AI)</a></li>
+<li><a href="Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM Call (Minimal)</a></li>
+<li><a href="Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chat window (left) + Property Panel (right)</a></li>
+</ul>
+<div class="part-title">Part III: Tools &amp; Agent Loop</div>
+<ul>
+<li><a href="Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool Surface (LangChain4j)</a></li>
+<li><a href="Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool Surface (Spring AI)</a></li>
+<li><a href="Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool surface</a></li>
+<li><a href="Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent Loop (LangChain4j)</a></li>
+<li><a href="Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent Loop (Spring AI)</a></li>
+<li><a href="Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent Loop (Minimal)</a></li>
+<li><a href="Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Context Discovery (LangChain4j)</a></li>
+<li><a href="Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Contextual Discovery (Spring AI)</a></li>
+<li><a href="Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Contextual discovery</a></li>
+</ul>
+<div class="part-title">Part IV: Hardening</div>
+<ul>
+<li><a href="Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Error Handling &amp; Retry (LangChain4j)</a></li>
+<li><a href="Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Error Handling &amp; Retry (Spring AI)</a></li>
+<li><a href="Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Error handling &amp; retry</a></li>
+<li><a href="Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck detection &amp; malformed handling (LangChain4j)</a></li>
+<li><a href="Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck detection &amp; malformed handling (Spring AI)</a></li>
+<li><a href="Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck detection &amp; malformed handling</a></li>
+<li><a href="Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Part V: Extensions</div>
+<ul>
+<li><a href="Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistence (LangChain4j)</a></li>
+<li><a href="Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistence (Spring AI)</a></li>
+<li><a href="Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistence</a></li>
+<li><a href="Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagents (LangChain4j)</a></li>
+<li><a href="Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagents (Spring AI)</a></li>
+<li><a href="Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagents</a></li>
+<li><a href="Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Termination &amp; Hardening (LangChain4j)</a></li>
+<li><a href="Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Graduation &amp; Hardening (Spring AI)</a></li>
+<li><a href="Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Finishing &amp; Curing</a></li>
+</ul>
+<div class="part-title">Part VI: Framework Examples</div>
+<ul>
+<li><a href="Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Memory, RAG and knowledge access</a></li>
+<li><a href="Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j examples</a></li>
+<li><a href="Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI examples</a></li>
+</ul>
+<div class="part-title">Documents</div>
+<ul>
+<li><a href="../Inhaltsverzeichnis.html">Table of Contents</a></li>
+<li><a href="../README.html">README</a></li>
+<li><a href="../Lernpfad.html">Learning path</a></li>
+<li><a href="../Glossar.html">Glossary</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Chapter 02 – Agent Architecture</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">My Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><a href="../../de/book/Kapitel-02_Agentenarchitektur.html">Deutsch</a> | <strong>English</strong></span></div>
+<div class="content">
+<h1 id="kapitel-02-agentenarchitektur">Chapter 02 – Agent Architecture</h1>
+<h2 id="lernziele">Learning objectives</h2>
+<p>After this chapter you can:</p>
+<ul>
+<li>describe an agent as an explicit state machine.</li>
+<li>Model the model's decision as a discriminated union (FinalResponse / ToolRequest / Clarification).</li>
+<li>Cleanly separate the roles of model and host.</li>
+<li>classify a verifier as an independent testing authority.</li>
+<li>Evaluate delegation and multi-agent coordination.</li>
+<li>Design termination conditions that prevent costs, infinite loops, and multiple side effects.</li>
+</ul>
+<p>This chapter builds on Chapter 00 (Model Behavior) and Chapter 01 (Context and Instructions). It describes the architecture that is implemented in Chapter 07 (Agent Loop).</p>
+<h2 id="1-der-agent-als-zustandsautomat">1. The agent as a state machine</h2>
+<p>An agent is not a "chat with tools", but a <strong>repeated, explicit transition</strong> between states. A robust model:</p>
+<div class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Thinking
+    Thinking --&gt; Validating: Model delivers decision
+    Validating --&gt; AwaitingApproval: Action needs approval
+    Validating --&gt; Executing: Action allowed
+    Validating --&gt; Thinking: invalid output
+    AwaitingApproval --&gt; Executing: released
+    AwaitingApproval --&gt; Thinking: rejected
+    Executing --&gt; Validating: Check result
+    Validating --&gt; Completed: Acceptance criterion met
+    Validating --&gt; Failed: Budget/error limit reached
+    Completed --&gt; [*]
+    Failed --&gt; [*]
+</div>
+<p><strong>Why explicit states?</strong> An unrestricted loop can repeat itself, consume money, or trigger the same side effect multiple times. A network failure during inference requires a different transition than an unclear state after an external side effect. If you make states explicit, you can check, log and limit every transition.</p>
+<p><strong>Graduation is a state of its own.</strong> “Done” needs a verifiable criterion – not the model’s feeling of being finished.</p>
+<h2 id="2-die-entscheidung-als-diskriminierte-union">2. The decision as a discriminated union</h2>
+<p>The model delivers per step <strong>exactly one</strong> of several possible decisions. A sealed type hierarchy is recommended in Java:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">Decision</span><span class="w"> </span><span class="n">permits</span><span class="w"> </span><span class="n">FinalResponse</span><span class="p">,</span><span class="w"> </span><span class="n">ToolRequest</span><span class="p">,</span><span class="w"> </span><span class="n">Clarification</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="kd">record</span> <span class="nc">FinalResponse</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="p">{}</span>
+<span class="kd">record</span> <span class="nc">ToolRequest</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">toolName</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">argumentsJson</span><span class="p">)</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="p">{}</span>
+<span class="kd">record</span> <span class="nc">Clarification</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">question</span><span class="p">)</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Decision</span><span class="w"> </span><span class="p">{}</span>
+</code></pre></div>
+<p><strong>Advantages:</strong></p>
+<ul>
+<li>The host doesn't have to guess what the output means.</li>
+<li>Each case has its own transition in the state machine.</li>
+<li>Unexpected shapes become a typed error (see Chapter 11).</li>
+</ul>
+<p><strong>Important:</strong> The Union describes the <strong>shape</strong>, not that one <strong>Truth</strong>. A <code>ToolRequest</code> is a suggestion; the host decides whether to run it.</p>
+<blockquote><p><strong>Java perspective:</strong> This type hierarchy is not a theoretical diagram. In Chapter 07 she is mentioned as <code>MinimalHarness.Decision</code> actually used; the loop switches over via pattern matching <code>FinalResponse</code>, <code>ToolRequest</code> and <code>Clarification</code>. This is the Java 21 way to handle states exhaustively rather than with <code>String</code>-Compare or <code>Map</code>-Keys to work.</p></blockquote>
+<h2 id="3-host-vs-modell">3. Host vs. Model</h2>
+<p>The central separation is:</p>
+<table>
+<thead>
+<tr>
+<th>task</th>
+<th>model</th>
+<th>Host</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generate suggestion</td>
+<td>✅</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Validate schema</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Check rights</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Run tool</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Check result</td>
+<td>partially</td>
+<td>✅ (independent)</td>
+</tr>
+<tr>
+<td>Budget/Demolition</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The model suggests, the host executes.</strong> This separation is not a formality: a model cannot make a reliable security decision about its own rights (Chapter 01, Prompt Injection). That's why authorization is always outside the model.</p>
+<p><strong>Consequence for architecture:</strong> The agent loop is a host program. The model is an exchangeable component (Port/Adapter, Chapter 04). A model change must not change the safety limits.</p>
+<h2 id="4-der-verifikator">4. The Verifier</h2>
+<p>A verifier checks the result <strong>independent</strong> from the model. He is the authority that turns “finished” into “correct.”</p>
+<p><strong>Examples:</strong></p>
+<ul>
+<li>Run tests and check exit code.</li>
+<li>JSON against a schema <strong>and</strong> Check technical rules.</li>
+<li>Comprehend an invoice in a calculator.</li>
+<li>Check acceptance criteria from the order (Chapter 01) automatically.</li>
+</ul>
+<p><strong>Limits of self-criticism:</strong> If you let the same model check its own output, errors can be the same in both calls. Self-criticism is useful, but not independent evidence. Majority decisions only help if errors are sufficiently independent.</p>
+<p><strong>Verifier ≠ Model:</strong> The verifier should be deterministic where possible. A test is a better verifier than a second model opinion.</p>
+<h2 id="5-delegation-und-subagenten">5. Delegation and subagents</h2>
+<p>Delegation delegates a sub-task to one person <strong>Subagents</strong> out. The subagent has its own, isolated context and often its own budget.</p>
+<p><strong>When delegation makes sense:</strong></p>
+<ul>
+<li>The sub-task can be clearly defined (e.g. “find all calls to X”).</li>
+<li>The main context should not be filled with detailed data.</li>
+<li>The subtask can run in parallel.</li>
+</ul>
+<p><strong>When not:</strong></p>
+<ul>
+<li>The subtask needs the full main context.</li>
+<li>The coordination costs exceed the benefits.</li>
+<li>The subagent could trigger side effects in an uncontrolled manner.</li>
+</ul>
+<p><strong>Return as a contract:</strong> A subagent delivers a <strong>structured result</strong> (e.g. list of sites with evidence), not just prose. The main agent must be able to check the result without knowing the entire subagent context.</p>
+<div class="mermaid">
+flowchart TD
+    M[Main agent] --&gt;|Subtask + contract| S1[Subagent A]
+    M --&gt;|Subtask + contract| S2[Subagent B]
+    S1 --&gt;|structured result| M
+    S2 --&gt;|structured result| M
+    M --&gt; V[Verifier]
+</div>
+<h2 id="6-multi-agent-systeme">6. Multi-agent systems</h2>
+<p>Several agents can share the work. Two basic patterns:</p>
+<p><strong>Supervisor:</strong> A higher-level agent plans, delegates and integrates. Control remains central; the subagents are tools.</p>
+<p><strong>Peer/Decentralized:</strong> Agents negotiate or vote. More flexible, but harder to check and limit.</p>
+<p><strong>Core problem:</strong> More agents create more communication, more costs and more sources of error. coordination is needed <strong>Evidence</strong>, not majority vote. A result is only as good as its verifiable artifacts.</p>
+<p><strong>Recommendation for getting started:</strong> Supervisor pattern with clearly delineated subagents and structured results. Decentralized systems only occur when central control is demonstrably not enough.</p>
+<h2 id="7-abbruchbedingungen">7. Termination Conditions</h2>
+<p>An agent without termination conditions is a risk. Termination conditions are <strong>Part of the architecture</strong>, not a subsequent emergency exit.</p>
+<p><strong>Categories:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Example</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Budget</td>
+<td>max iterations, max tokens, max time</td>
+<td>hard stop</td>
+</tr>
+<tr>
+<td>Stucco detection</td>
+<td>same action + same result repeated</td>
+<td>Detect loop</td>
+</tr>
+<tr>
+<td>Malformed series</td>
+<td>several invalid outputs in a row</td>
+<td>Check model/format</td>
+</tr>
+<tr>
+<td>Error limit</td>
+<td>repeated tool errors</td>
+<td>Escalation</td>
+</tr>
+<tr>
+<td>Success</td>
+<td>Acceptance criterion met</td>
+<td>Graduation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Important:</strong> Abort is a <strong>own condition</strong> with clear semantics (e.g. <code>Failed(reason)</code>). A silent cancellation without explanation is worthless for the user.</p>
+<p><strong>Example – Stuck Detection:</strong> If the same tool request occurs multiple times with identical arguments and identical result, there is a high chance that the agent is stuck. The host should intervene before the budget is exhausted.</p>
+<p><strong>Example – Malformed series:</strong> Multiple invalid JSON outputs in a row indicate a format or model problem. A retry with clearer instructions makes sense; endless repetition is not.</p>
+<h2 id="8-agent-oder-workflow">8. Agent or Workflow?</h2>
+<p>Not every task needs an agent. The most important architectural decision is: <strong>Who controls the process – the code or the model?</strong></p>
+<h3 id="deterministischer-workflow">Deterministic workflow</h3>
+<p>A deterministic workflow has predefined transitions and error paths. A model can classify or extract within a step, but does not freely determine the next action. The control flow remains deterministic even if individual results are stochastic.</p>
+<p><strong>Advantages:</strong> predictable error handling, limited permissions, easy testability, reproducible order.</p>
+<p><strong>Example:</strong> Validate file → Extract text → Model classified → Check schema → Save or error queue.</p>
+<h3 id="agentischer-workflow">Agentic workflow</h3>
+<p>An agentic workflow lets the model choose specific next steps. This makes sense if the necessary information and action steps are not determined in advance (e.g. error analysis: logs, source code or configuration first?).</p>
+<p><strong>Hybrid architecture:</strong> A deterministic outer loop defines the phases (analysis → proposal → release → implementation → validation). Within a phase, the agent is allowed to use a limited selection of tools. This means that exploratory work remains possible without the model bypassing the overall process or safety rules.</p>
+<h3 id="task-decomposition">Task decomposition</h3>
+<p>A goal is in <strong>verifiable work packages</strong> disassembled. A task should have:</p>
+<ul>
+<li>a clear change or result,</li>
+<li>Inputs and requirements,</li>
+<li>an acceptance criterion,</li>
+<li>explicit dependencies.</li>
+</ul>
+<p>Dependencies form a directed acyclic graph (DAG). Independent nodes can run in parallel; Cycles must be recognized before planning. Tasks that are too small create administrative overhead, while tasks that are too large make it difficult to locate errors. Pure intermediate steps (“open file”) belong in the execution, not in the persistent plan.</p>
+<div class="mermaid">
+flowchart LR
+    A[API contract] --&gt; B[Implement servers]
+    A --&gt; C[Implement client]
+    B --&gt; D[Integration]
+    C --&gt; D
+</div>
+<h3 id="entscheidungskriterien">Decision criteria</h3>
+<table>
+<thead>
+<tr>
+<th>situation</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stable rules, known inputs</td>
+<td>deterministic workflow</td>
+</tr>
+<tr>
+<td>Interpret unstructured content</td>
+<td>Model step in the workflow</td>
+</tr>
+<tr>
+<td>Unknown causes, exploratory search</td>
+<td>agentic phase with budget</td>
+</tr>
+<tr>
+<td>Irreversible external action</td>
+<td>fixed release (chapter 12)</td>
+</tr>
+<tr>
+<td>Repeated delivery with quality gates</td>
+<td>Software Factory (Chapter 15)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Note:</strong> An agent is justified when the search space is unknown. If steps and inputs are known, a workflow is cheaper, faster and easier to test.</p>
+<h2 id="architekturubersicht">Architecture overview</h2>
+<div class="mermaid">
+flowchart TD
+    U[User order] --&gt; L[Agent loop]
+    L --&gt; M[model]
+    M --&gt;|decision| V[Validation]
+    V --&gt;|ToolRequest| P[Policy/Permission Gate]
+    P --&gt;|allowed| X[Run tool]
+    P --&gt;|Release required| A[Awaiting Approval]
+    X --&gt; L
+    A --&gt; L
+    V --&gt;|FinalResponse| C[Verifier]
+    C --&gt;|Okay| Done[Completed]
+    C --&gt;|not ok| L
+    L --&gt;|Budget/piece| F[Failed]
+</div>
+<h2 id="verstandnisfragen-mit-musterlosungen">Comprehension questions with sample solutions</h2>
+<ol>
+<li>
+<p><strong>Why is graduation its own state?</strong>
+<em>Solution:</em> “Done” needs a verifiable criterion; without this the conclusion is an assertion.</p>
+</li>
+<li>
+<p><strong>What describes the discriminated union – form or truth?</strong>
+<em>Solution:</em> The form of the decision. The host checks whether the decision is correct or permitted.</p>
+</li>
+<li>
+<p><strong>Why is the model not allowed to assign rights?</strong>
+<em>Solution:</em> It cannot make a reliable security decision about its own rights; Authorization belongs outside the model.</p>
+</li>
+<li>
+<p><strong>When is self-criticism not independent evidence?</strong>
+<em>Solution:</em> If the same errors remain the same in both calls; Independence is missing.</p>
+</li>
+<li>
+<p><strong>What is the difference between supervisor and peer patterns?</strong>
+<em>Solution:</em> Supervisor: central control and delegation. Peer: decentralized negotiation/voting, harder to limit.</p>
+</li>
+<li>
+<p><strong>Why is a silent termination problematic?</strong>
+<em>Solution:</em> The user does not know why the agent stopped; Traceability is missing.</p>
+</li>
+<li>
+<p><strong>When is a deterministic workflow better than an agent?</strong>
+<em>Solution:</em> If steps, inputs and error paths are known; then the process is reproducible, cheaper and easier to test.</p>
+</li>
+<li>
+<p><strong>Why can two tasks collide despite logical independence?</strong>
+<em>Solution:</em> You can edit the same files; the write area must be separated or serialized.</p>
+</li>
+</ol>
+<h2 id="vertiefungsaufgaben">Advanced tasks</h2>
+<ul>
+<li>Draw the state machine for an agent with release and verifier.</li>
+<li>Model <code>Decision</code> as a sealed interface and describe the transitions for each case.</li>
+<li>Design termination conditions for iterations, tokens, stucco and malformed series.</li>
+<li>Sketch a subagent contract for the task "find all calls to X" with a structured result.</li>
+<li>For three example tasks, decide whether a workflow or an agent is appropriate and justify it.</li>
+<li>Decompose “Extend API with validation” into a DAG with dependencies and acceptance criteria.</li>
+</ul>
+<h2 id="lernziel-check">Learning objective check</h2>
+<ul>
+<li>[ ] I can describe an agent as a state machine.</li>
+<li>[ ] I can model the model decision as a discriminated union.</li>
+<li>[ ] I can separate host and model tasks.</li>
+<li>[ ] I can classify a verifier as an independent testing authority.</li>
+<li>[ ] I can evaluate delegation and multi-agent patterns.</li>
+<li>[ ] I can design and justify termination conditions.</li>
+</ul>
+<div class="nav-bar"><a href="Kapitel-01_Prompt_Context_Engineering.html">← Chapter 01 – Prompt &amp; Context Engineering</a><a href="../index.html">Home page</a><a href="Kapitel-03A_Projekt_Setup_LangChain4j.html">Chapter 03A – Project Setup (LangChain4j) →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

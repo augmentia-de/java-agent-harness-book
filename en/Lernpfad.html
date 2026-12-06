@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Learning path – My Java Coding Agent – My Java Coding Agent</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --fg: #e2e8f0;
+  --fg-soft: #94a3b8;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --code-bg: #1e293b;
+  --code-border: #334155;
+  --border: #334155;
+  --sidebar-bg: #0b1120;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #2563eb;
+  --card-bg: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.65;
+  font-size: 16px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 300px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  z-index: 10;
+  transition: transform .3s;
+}
+.sidebar h2 { font-size: 1rem; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .1em; margin: 1rem 0 .5rem; }
+.sidebar h2:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar li { margin: .15rem 0; }
+.sidebar a {
+  display: block;
+  padding: .35rem .6rem;
+  border-radius: 4px;
+  font-size: .85rem;
+  color: var(--fg-soft);
+  transition: background .15s, color .15s;
+}
+.sidebar a:hover { background: var(--sidebar-hover); color: var(--fg); text-decoration: none; }
+.sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+.sidebar .part-title { font-size: .75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 1.2rem 0 .3rem; padding: .2rem .6rem; }
+.sidebar .chapter-num { font-weight: 700; color: var(--accent); margin-right: .3rem; }
+.main { margin-left: 300px; flex: 1; min-width: 0; }
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15,23,42,.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem;
+}
+.topbar .title { font-weight: 700; font-size: 1rem; }
+.topbar .toggle { display: none; background: var(--accent); color: #fff; border: none; padding: .4rem .8rem; border-radius: 4px; cursor: pointer; }
+.content { max-width: 820px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+.content h1 { color: var(--fg); font-size: 1.9rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+.content h2 { color: var(--fg); font-size: 1.4rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .2rem; }
+.content h3 { color: var(--accent); font-size: 1.15rem; margin-top: 1.5rem; }
+.content p { margin: .8rem 0; }
+.content ul, .content ol { padding-left: 1.5rem; margin: .8rem 0; }
+.content li { margin: .3rem 0; }
+.content a { color: var(--accent); }
+.content a:hover { text-decoration: underline; }
+.content code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88em;
+  background: var(--code-bg);
+  padding: .15em .4em;
+  border-radius: 4px;
+  border: 1px solid var(--code-border);
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+.content pre code { background: none; border: none; padding: 0; font-size: .85em; }
+.content table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+.content th, .content td { border: 1px solid var(--border); padding: .5rem .75rem; }
+.content th { background: var(--bg-soft); font-weight: 600; }
+.content blockquote { border-left: 4px solid var(--accent); margin: 1rem 0; padding: .7rem 1.2rem; color: var(--fg-soft); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.content img { max-width: 100%; border-radius: 6px; }
+.content hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+.mermaid { background: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+.nav-bar { display: flex; justify-content: space-between; margin: 2rem 0 1rem; gap: 1rem; flex-wrap: wrap; }
+.nav-bar a { flex: 1; min-width: 120px; padding: .7rem 1rem; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; text-align: center; transition: background .15s; }
+.nav-bar a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+.nav-bar .disabled { visibility: hidden; }
+.hero { text-align: center; padding: 3rem 1rem 2rem; }
+.hero h1 { font-size: 2.4rem; border: none; }
+.hero p { color: var(--fg-soft); font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+.part-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+.part-card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border: none; }
+.part-card ul { columns: 2; column-gap: 2rem; }
+.part-card li { margin: .2rem 0; font-size: .9rem; break-inside: avoid; }
+.part-card a { color: var(--fg-soft); }
+.part-card a:hover { color: var(--accent); }
+.stats { display: flex; gap: 2rem; justify-content: center; margin: 2rem 0; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat .label { font-size: .85rem; color: var(--fg-soft); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar .toggle { display: block; }
+  .part-card ul { columns: 1; }
+}
+CSS
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+<a href="index.html" style="font-size:1.1rem;font-weight:700;color:#fff;display:block;margin-bottom:.5rem;">📖 My Java Coding Agent</a>
+<div class="part-title">Part I: Theory</div>
+<ul>
+<li><a href="book/Kapitel-00_Wie_LLMs_funktionieren.html"><span class="chapter-num">00</span> How LLMs work</a></li>
+<li><a href="book/Kapitel-01_Prompt_Context_Engineering.html"><span class="chapter-num">01</span> Prompt &amp; Context Engineering</a></li>
+<li><a href="book/Kapitel-02_Agentenarchitektur.html"><span class="chapter-num">02</span> Agent architecture</a></li>
+</ul>
+<div class="part-title">Part II: Setup &amp; LLM Call</div>
+<ul>
+<li><a href="book/Kapitel-03A_Projekt_Setup_LangChain4j.html"><span class="chapter-num">03A</span> Project setup (LangChain4j)</a></li>
+<li><a href="book/Kapitel-03B_Projekt_Setup_SpringAI.html"><span class="chapter-num">03B</span> Project setup (Spring AI)</a></li>
+<li><a href="book/Kapitel-03_Projekt_Setup.html"><span class="chapter-num">03</span> Project setup</a></li>
+<li><a href="book/Kapitel-04A_LLM_Call_LangChain4j.html"><span class="chapter-num">04A</span> LLM Call (LangChain4j)</a></li>
+<li><a href="book/Kapitel-04B_LLM_Call_SpringAI.html"><span class="chapter-num">04B</span> LLM Call (Spring AI)</a></li>
+<li><a href="book/Kapitel-04_LLM_Call.html"><span class="chapter-num">04</span> LLM Call (Minimal)</a></li>
+<li><a href="book/Kapitel-05A_UI_LangChain4j.html"><span class="chapter-num">05A</span> UI (LangChain4j)</a></li>
+<li><a href="book/Kapitel-05B_UI_SpringAI.html"><span class="chapter-num">05B</span> UI (Spring AI)</a></li>
+<li><a href="book/Kapitel-05_UI.html"><span class="chapter-num">05</span> UI: Chat window (left) + Property Panel (right)</a></li>
+</ul>
+<div class="part-title">Part III: Tools &amp; Agent Loop</div>
+<ul>
+<li><a href="book/Kapitel-06A_Tool_Surface_LangChain4j.html"><span class="chapter-num">06A</span> Tool Surface (LangChain4j)</a></li>
+<li><a href="book/Kapitel-06B_Tool_Surface_SpringAI.html"><span class="chapter-num">06B</span> Tool Surface (Spring AI)</a></li>
+<li><a href="book/Kapitel-06_Tool_Surface.html"><span class="chapter-num">06</span> Tool surface</a></li>
+<li><a href="book/Kapitel-07A_Agent_Loop_LangChain4j.html"><span class="chapter-num">07A</span> Agent Loop (LangChain4j)</a></li>
+<li><a href="book/Kapitel-07B_Agent_Loop_SpringAI.html"><span class="chapter-num">07B</span> Agent Loop (Spring AI)</a></li>
+<li><a href="book/Kapitel-07_Agent_Loop.html"><span class="chapter-num">07</span> Agent Loop (Minimal)</a></li>
+<li><a href="book/Kapitel-08A_Kontext_Discovery_LangChain4j.html"><span class="chapter-num">08A</span> Context Discovery (LangChain4j)</a></li>
+<li><a href="book/Kapitel-08B_Kontext_Discovery_SpringAI.html"><span class="chapter-num">08B</span> Contextual Discovery (Spring AI)</a></li>
+<li><a href="book/Kapitel-08_Kontext_Discovery.html"><span class="chapter-num">08</span> Contextual discovery</a></li>
+</ul>
+<div class="part-title">Part IV: Hardening</div>
+<ul>
+<li><a href="book/Kapitel-09A_Fehlerbehandlung_Retry_LangChain4j.html"><span class="chapter-num">09A</span> Error Handling &amp; Retry (LangChain4j)</a></li>
+<li><a href="book/Kapitel-09B_Fehlerbehandlung_Retry_SpringAI.html"><span class="chapter-num">09B</span> Error Handling &amp; Retry (Spring AI)</a></li>
+<li><a href="book/Kapitel-09_Fehlerbehandlung_Retry.html"><span class="chapter-num">09</span> Error handling &amp; retry</a></li>
+<li><a href="book/Kapitel-10A_Limits_Compaction_LangChain4j.html"><span class="chapter-num">10A</span> Limits &amp; Compaction (LangChain4j)</a></li>
+<li><a href="book/Kapitel-10B_Limits_Compaction_SpringAI.html"><span class="chapter-num">10B</span> Limits &amp; Compaction (Spring AI)</a></li>
+<li><a href="book/Kapitel-10_Limits_Compaction.html"><span class="chapter-num">10</span> Limits &amp; Compaction</a></li>
+<li><a href="book/Kapitel-11A_Stuck_Malformed_LangChain4j.html"><span class="chapter-num">11A</span> Stuck detection &amp; malformed handling (LangChain4j)</a></li>
+<li><a href="book/Kapitel-11B_Stuck_Malformed_SpringAI.html"><span class="chapter-num">11B</span> Stuck detection &amp; malformed handling (Spring AI)</a></li>
+<li><a href="book/Kapitel-11_Stuck_Malformed.html"><span class="chapter-num">11</span> Stuck detection &amp; malformed handling</a></li>
+<li><a href="book/Kapitel-12A_Permission_Gate_LangChain4j.html"><span class="chapter-num">12A</span> Permission Gate (LangChain4j)</a></li>
+<li><a href="book/Kapitel-12B_Permission_Gate_SpringAI.html"><span class="chapter-num">12B</span> Permission Gate (Spring AI)</a></li>
+<li><a href="book/Kapitel-12_Permission_Gate.html"><span class="chapter-num">12</span> Permission Gate</a></li>
+</ul>
+<div class="part-title">Part V: Extensions</div>
+<ul>
+<li><a href="book/Kapitel-13A_Streaming_Persistenz_LangChain4j.html"><span class="chapter-num">13A</span> Streaming &amp; Persistence (LangChain4j)</a></li>
+<li><a href="book/Kapitel-13B_Streaming_Persistenz_SpringAI.html"><span class="chapter-num">13B</span> Streaming &amp; Persistence (Spring AI)</a></li>
+<li><a href="book/Kapitel-13_Streaming_Persistenz.html"><span class="chapter-num">13</span> Streaming &amp; Persistence</a></li>
+<li><a href="book/Kapitel-14A_MCP_Subagenten_LangChain4j.html"><span class="chapter-num">14A</span> MCP &amp; Subagents (LangChain4j)</a></li>
+<li><a href="book/Kapitel-14B_MCP_Subagenten_SpringAI.html"><span class="chapter-num">14B</span> MCP &amp; Subagents (Spring AI)</a></li>
+<li><a href="book/Kapitel-14_MCP_Subagenten.html"><span class="chapter-num">14</span> MCP &amp; Subagents</a></li>
+<li><a href="book/Kapitel-15A_Abschluss_Haertung_LangChain4j.html"><span class="chapter-num">15A</span> Termination &amp; Hardening (LangChain4j)</a></li>
+<li><a href="book/Kapitel-15B_Abschluss_Haertung_SpringAI.html"><span class="chapter-num">15B</span> Graduation &amp; Hardening (Spring AI)</a></li>
+<li><a href="book/Kapitel-15_Abschluss_Haertung.html"><span class="chapter-num">15</span> Finishing &amp; Curing</a></li>
+</ul>
+<div class="part-title">Part VI: Framework Examples</div>
+<ul>
+<li><a href="book/Kapitel-16_Gedaechtnis_RAG_Wissenszugriff.html"><span class="chapter-num">16</span> Memory, RAG and knowledge access</a></li>
+<li><a href="book/Kapitel-17_LangChain4j_Beispiele.html"><span class="chapter-num">17</span> LangChain4j examples</a></li>
+<li><a href="book/Kapitel-18_SpringAI_Beispiele.html"><span class="chapter-num">18</span> Spring AI examples</a></li>
+</ul>
+<div class="part-title">Documents</div>
+<ul>
+<li><a href="Inhaltsverzeichnis.html">Table of Contents</a></li>
+<li><a href="README.html">README</a></li>
+<li><a href="Lernpfad.html">Learning path</a></li>
+<li><a href="Glossar.html">Glossary</a></li>
+</ul>
+</div>
+<div class="main">
+<div class="topbar">
+<button class="toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<span class="title">Learning path – My Java Coding Agent</span>
+<span style="color:var(--fg-soft);font-size:.85rem;">My Java Coding Agent</span>
+<span class="lang-switch" style="font-size:.8rem;color:var(--fg-soft);white-space:nowrap;"><a href="../de/Lernpfad.html">Deutsch</a> | <strong>English</strong></span></div>
+<div class="content">
+<h1 id="lernpfad-mein-java-coding-agent">Learning path – My Java Coding Agent</h1>
+<blockquote>
+<p><strong>Note:</strong> The current, self-contained book text is in <a href="book/Inhaltsverzeichnis.html"><code>book/</code></a> (45 chapters, 00-18 including A/B variants). This document describes the older level learning path; the <code>Stufe-*</code>-Materials are not part of this HTML edition. It serves as a planning and archive document.</p>
+</blockquote>
+<h2 id="ziel">Target</h2>
+<p>A small, testable Java coding agent, built step by step based on <strong>harnessj-mini</strong> (<code>MinimalHarness</code>), with <strong>LangChain4j</strong> and <strong>Spring AI</strong> as a model provider abstraction. Each stage is executable and testable.</p>
+<h2 id="referenzprojekte">Reference projects</h2>
+<ul>
+<li><strong>harnessj-mini</strong> (external reference project, not part of this edition): Minimum agent harness in Java (Spring Boot + Quarkus/LangChain4j). Core: <code>Model</code>, <code>Tools</code>, <code>ContextDiscovery</code>, <code>MinimalHarness</code>, <code>PermissionGate</code>.</li>
+<li><strong>QOC</strong> (external reference project, not part of this edition): Production-ready Java Agent Runtime (Quarkus, Pure Java Engine, Permissions, Workflows, MCP, A2A). Referenced for advanced topics (persistence, workflows, security).</li>
+</ul>
+<h2 id="lernpfad-16-stufen-0015">Learning path (16 levels, 00-15)</h2>
+<h3 id="stufe-0-voraussetzungen">Level 0 – Requirements</h3>
+<ul>
+<li>Java 21, Maven 3.9+, IDE</li>
+<li>Project skeleton: Maven multi-module or single-module Spring Boot</li>
+<li>Acceptance: <code>mvn verify</code> green, Hello World Endpoint</li>
+</ul>
+<h3 id="stufe-1-grundlagen-llm-token-kontextfenster">Level 1 – Basics: LLM, tokens, context windows</h3>
+<ul>
+<li>Concepts: Training vs. Inference, Tokenization, Context Window, TTFT, KV Cache, Calibration</li>
+<li>No code. Comprehension questions + sample solutions.</li>
+<li>Acceptance: Explain and define 6 concepts</li>
+</ul>
+<h3 id="stufe-2-erster-modellaufruf-mit-langchain4j">Stage 2 – First model call with LangChain4j</h3>
+<ul>
+<li><code>ChatLanguageModel</code> / <code>StreamingChatLanguageModel</code></li>
+<li>OpenAI compatible provider, Ollama</li>
+<li>Read token usage</li>
+<li>Acceptance: Simple chat endpoint that answers a question</li>
+</ul>
+<h3 id="stufe-3-erster-modellaufruf-mit-spring-ai">Stage 3 – First model call with Spring AI</h3>
+<ul>
+<li><code>ChatClient</code>, <code>ChatModel</code></li>
+<li>auto configuration, <code>application.properties</code></li>
+<li>Streaming with <code>Flux&lt;String&gt;</code></li>
+<li>Acceptance: Simple Chat Endpoint (Spring Boot)</li>
+</ul>
+<h3 id="stufe-4-tool-calling-function-calling-mit-langchain4j">Stage 4 – Tool Calling (Function Calling) with LangChain4j</h3>
+<ul>
+<li><code>@Tool</code>-annotation, <code>ToolSpecification</code></li>
+<li>JSON schema from Records/POJOs</li>
+<li>Tool execution and result feedback</li>
+<li>Acceptance: A tool (e.g. <code>read_file</code>) is called and executed by the model</li>
+</ul>
+<h3 id="stufe-5-tool-calling-mit-spring-ai">Stage 5 – Tool Calling with Spring AI</h3>
+<ul>
+<li><code>@Tool</code>, <code>FunctionCallback</code></li>
+<li><code>ToolCallbackResolver</code></li>
+<li>Acceptance: Same tool set as level 4, but with Spring AI</li>
+</ul>
+<h3 id="stufe-6-der-agent-loop-minimalharness-nachbauen">Stage 6 – The Agent Loop (replicating MinimalHarness)</h3>
+<ul>
+<li><code>while (true)</code> until no more tool calls</li>
+<li>Messages list, system prompt, user task</li>
+<li>Acceptance: Agent solves a simple task with several tool calls</li>
+</ul>
+<h3 id="stufe-7-kontext-discovery">Level 7 – Contextual Discovery</h3>
+<ul>
+<li>Walk from cwd to root, collect from <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursorrules</code></li>
+<li>System prompt extension</li>
+<li>Acceptance: Context is automatically loaded and embedded in the system prompt</li>
+</ul>
+<h3 id="stufe-8-compaction-limits">Level 8 – Compaction &amp; Limits</h3>
+<ul>
+<li>Token estimation, threshold compaction (system + 30% tail)</li>
+<li>maxTurns, maxCost, wall clock limit</li>
+<li>Decrease: Compaction is triggered and preserves system + tail; Limits stop the loop</li>
+</ul>
+<h3 id="stufe-9-permission-gate">Stage 9 – Permission Gate</h3>
+<ul>
+<li>PLAN / DEFAULT / YOLO modes</li>
+<li>Allow/Ask/Deny per tool</li>
+<li>Acceptance: Forbidden tool is blocked; allowed is carried out</li>
+</ul>
+<h3 id="stufe-10-fehlerbehandlung-retry">Level 10 – Error Handling &amp; Retry</h3>
+<ul>
+<li>Typed Exceptions (<code>RetryableException</code>, <code>NonRetryableException</code>)</li>
+<li>Exponential backoff at 429/5xx</li>
+<li>Error-as-Observation: Tool errors are returned as tool results</li>
+<li>Decrease: Transient error is retried; Tool error is communicated to the model</li>
+</ul>
+<h3 id="stufe-11-stuck-detection-malformed-handling">Level 11 – Stuck Detection &amp; Malformed Handling</h3>
+<ul>
+<li>3 identical tool calls → Hard Stop</li>
+<li>consecutiveMalformed counter (≥ 5 → termination)</li>
+<li>Decrease: Endless loop is detected and stopped</li>
+</ul>
+<h3 id="stufe-12-mcp-integration">Stage 12 – MCP integration</h3>
+<ul>
+<li>MCP client in Java (JSON-RPC, initialize/initialized)</li>
+<li>Tool discovery and retrieval via MCP</li>
+<li>Trust Tiers</li>
+<li>Acceptance: An MCP server tool is called by the agent</li>
+</ul>
+<h3 id="stufe-13-subagenten">Level 13 – Subagents</h3>
+<ul>
+<li>Delegation to sub-agent with isolated context</li>
+<li>Parallel execution (ExecutorService / CompletableFuture)</li>
+<li>Combination of results with evidence</li>
+<li>Acceptance: Main agent delegates sub-task to sub-agent</li>
+</ul>
+<h3 id="stufe-14-persistenz-sessions-qoc-einblick">Level 14 – Persistence &amp; Sessions (QOC Insight)</h3>
+<ul>
+<li>SQLite/PostgreSQL, session store</li>
+<li>Snapshots/Revert</li>
+<li>Inbox with STEER/CUE</li>
+<li>Acceptance: Session survives restart; Revert works</li>
+</ul>
+<h3 id="stufe-15-abschluss-mein-java-coding-agent">Level 15 – Completion: My Java Coding Agent</h3>
+<ul>
+<li>Integration of all levels</li>
+<li>Web UI (Spring Boot Web / Quarkus REST+SSE)</li>
+<li>Completion artifacts: ADR, threat model, evaluation, testing</li>
+<li>Acceptance: Agent solves a real coding task end-to-end</li>
+</ul>
+<h2 id="struktur-vorschlag-fur-das-repo">Structure (suggestion for the repo)</h2>
+<div class="highlight"><pre><span></span><code>java-handbuch/
+├── README.md
+├── Lernpfad.md
+├── Inhaltsverzeichnis.md
+├── Stufe-00_Voraussetzungen/
+│   └── README.md
+├── Stufe-01_Grundlagen/
+│   ├── 01_Sprachmodelle.md
+│   ├── 02_Tokenisierung.md
+│   ├── ...
+├── ...
+├── Stufe-15_Abschluss/
+├── Beispiele/
+│   ├── langchain4j-chat/
+│   ├── spring-ai-chat/
+│   └── mein-coding-agent/   (wächst mit den Stufen)
+└── Templates/
+</code></pre></div>
+<h2 id="archivhinweis">Archive note</h2>
+<p>The previous structural questions have been decided: are decisive <code>book/</code> (45 chapters, 00–18 including A/B variants) and the reference project <code>mein-coding-agent/</code>. This learning path remains documented as an older step model.</p>
+<div class="nav-bar"><a href="README.html">← My Java Coding Agent – The technical manual</a><a href="index.html">Home page</a><a href="Framework-Recherche.html">Framework research: LangChain4j &amp; Spring AI for the agent harness →</a></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:"default"});</script>
+</body>
+</html>

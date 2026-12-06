@@ -1,0 +1,7 @@
+target/
+*.db
+harness.db
+.env
+.idea/
+*.iml
+.vscode/

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Mein Java Coding Agent – Deutsch / English</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --border: #334155;
+            --fg: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #3b82f6;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top, #172554 0, var(--bg) 55%);
+            color: var(--fg);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        main { width: min(760px, 92vw); text-align: center; }
+        h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 .5rem; }
+        p { color: var(--muted); margin: 0 0 2rem; }
+        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        a.card {
+            display: block;
+            padding: 2rem 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: linear-gradient(160deg, var(--panel), #111c33);
+            color: var(--fg);
+            text-decoration: none;
+            transition: transform .15s, border-color .15s;
+        }
+        a.card:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .flag { font-size: 2rem; display: block; margin-bottom: .6rem; }
+        .name { font-size: 1.25rem; font-weight: 700; }
+        .hint { font-size: .85rem; color: var(--muted); margin-top: .35rem; }
+        @media (max-width: 620px) { .choices { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Mein Java Coding Agent</h1>
+    <p>Sprache wählen · Choose language</p>
+    <div class="choices">
+        <a class="card" href="de/index.html" lang="de">
+            <span class="flag">🇩🇪</span>
+            <span class="name">Deutsch</span>
+            <span class="hint">Buch, Kapitel und Beispiele auf Deutsch</span>
+        </a>
+        <a class="card" href="en/index.html" lang="en">
+            <span class="flag">🇬🇧</span>
+            <span class="name">English</span>
+            <span class="hint">Book, chapters and examples in English</span>
+        </a>
+    </div>
+</main>
+</body>
+</html>
