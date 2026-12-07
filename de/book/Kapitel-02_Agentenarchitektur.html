@@ -176,17 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-02-agentenarchitektur">Kapitel 02 – Agentenarchitektur</h1>
-<h2 id="lernziele">Lernziele</h2>
-<p>Nach diesem Kapitel kannst du:</p>
-<ul>
-<li>einen Agenten als expliziten Zustandsautomaten beschreiben.</li>
-<li>die Entscheidung des Modells als diskriminierte Union (FinalResponse / ToolRequest / Clarification) modellieren.</li>
-<li>die Rollen von Modell und Host sauber trennen.</li>
-<li>einen Verifikator als unabhängige Prüfinstanz einordnen.</li>
-<li>Delegation und Multi-Agent-Koordination bewerten.</li>
-<li>Abbruchbedingungen entwerfen, die Kosten, Endlosschleifen und Mehrfach-Nebenwirkungen verhindern.</li>
-</ul>
-<p>Dieses Kapitel baut auf Kapitel 00 (Modellverhalten) und Kapitel 01 (Kontext und Anweisungen) auf. Es beschreibt die Architektur, die in Kapitel 07 (Agent-Loop) implementiert wird.</p>
+<h2 id="worum-es-geht">Worum es geht</h2>
+<p>Was ist ein Agent eigentlich, wenn man ihn nicht als Prompt, sondern als System zeichnet? In diesem Kapitel beschreiben wir ihn als Zustandsautomaten mit klaren Übergängen, Entscheidungen und Abbruchbedingungen.</p>
+<h2 id="warum-wir-das-brauchen">Warum wir das brauchen</h2>
+<p>Ohne dieses Bild wird der Agent-Loop später zu einer Sammlung von Sonderfällen. Wir brauchen eine Architektur, in der Modell und Host getrennte Rollen haben und in der ein Verifikator außerhalb des Modells prüfen kann.</p>
+<h2 id="was-du-danach-mitnimmst">Was du danach mitnimmst</h2>
+<p>Du kannst die Entscheidung des Modells als <code>FinalResponse</code>, <code>ToolRequest</code> oder <code>Clarification</code> modellieren und begründen, wann ein Agent delegieren darf – und wann er abbrechen muss.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit dem Zustandsautomaten an: Was passiert zwischen einem Benutzerauftrag und einer fertigen Antwort?</p>
 <h2 id="1-der-agent-als-zustandsautomat">1. Der Agent als Zustandsautomat</h2>
 <p>Ein Agent ist kein „Chat mit Werkzeugen", sondern ein <strong>wiederholter, expliziter Übergang</strong> zwischen Zuständen. Ein robustes Modell:</p>
 <div class="mermaid">

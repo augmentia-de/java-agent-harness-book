@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-04-llm-call-minimal">Kapitel 04 – LLM-Call (Minimal)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Die Grundkonzepte aus Kapitel 00 anwenden und das <code>Model</code>-Interface als Port definieren.</li>
-<li>Einen OpenAI-Adapter und ein <code>FakeModel</code> für deterministische Tests implementieren.</li>
-<li>Den gleichen Schritt alternativ mit LangChain4j und Spring AI umsetzen können.</li>
-<li>Verstehen, wie ein HTTP-Aufruf an ein LLM aufgebaut ist und wie die Antwort verarbeitet wird.</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Das Projekt steht, aber der Agent schweigt noch. Wir haben ein Gerüst, in dem Code leben kann; jetzt brauchen wir den ersten echten Kontakt zum Modell.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Uns fehlt eine saubere Grenze zwischen unserem Agenten und dem LLM. Wenn wir den HTTP-Aufruf überall verteilen, wird jeder Test vom Provider abhängig. Und ohne ein <code>FakeModel</code> können wir nicht zuverlässig prüfen, was unser Code tut.</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir definieren ein kleines <code>Model</code>-Interface als Port. Dahinter entsteht ein OpenAI-Adapter für den echten Aufruf und ein <code>FakeModel</code> für deterministische Tests. So bleibt der Agent unabhängig davon, welches Modell gerade antwortet.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir schauen uns zuerst an, wie ein LLM-Aufruf über HTTP aussieht, und gießen ihn dann in eine Form, die unser Harness versteht.</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="grundlagen-siehe-kapitel-00">Grundlagen: siehe Kapitel 00</h3>
 <p>Die sechs Grundkonzepte – Sprachmodell, Tokenisierung, Kontextfenster, Reasoning, Quantisierung, lokal/Cloud – sind in <strong>Kapitel 00 (Wie LLMs funktionieren)</strong> ausführlich erklärt. Für dieses Kapitel genügt die Kurzfassung:</p>

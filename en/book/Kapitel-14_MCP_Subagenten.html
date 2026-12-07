@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-14-mcp-subagenten">Chapter 14 – MCP &amp; Subagents</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Implement an MCP client (JSON-RPC, tool discovery, trust tiers).</li>
-<li>Build subagents with isolated context and parallel execution.</li>
-<li>Understand how to implement MCP and subagents alternatively using LangChain4j and Spring AI.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can read, write and run commands. But its tools are still hard-wired into the host, and every task runs in the same context.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need a path to external capabilities and a way to delegate subtasks with their own context – without losing control over permissions and limits.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We implement an MCP client with tool discovery and trust tiers, and subagents with isolated context, an allowlist and their own execution.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with why a protocol is better than a collection of hard-coded plugins.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="mcp-protokoll-statt-plugin-sammlung">MCP: Protocol instead of plugin collection</h3>
 <p>MCP (Model Context Protocol) standardizes how an agent communicates with external servers <strong>Tools</strong>, <strong>Resources</strong> and <strong>Prompts</strong> speaks. The transport is typically JSON-RPC (stdio or HTTP). The agent is the client; the server provides capabilities.</p>

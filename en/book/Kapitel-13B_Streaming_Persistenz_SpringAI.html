@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-13b-streaming-persistenz-spring-ai">Chapter 13B – Streaming &amp; Persistence (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Streaming via Spring AI's StreamingChatModel.</li>
-<li>Persistence identical to the main path (Chapter 13).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Spring AI does not suddenly solve a different persistence problem. The history still belongs in our storage, not in transient framework state.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Streaming comes via <code>StreamingChatModel</code>; session and snapshot logic stay the same.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The UI still sees a stream, and history remains in SQLite. The framework is only the transport.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We check how Spring AI delivers the stream and where our host takes over.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>Spring AI offers <code>StreamingChatModel</code> with <code>stream(Prompt)</code> → <code>Flux&lt;ChatResponse&gt;</code>. Instead of manual SSE parsing, use the reactive stream API. Persistence (SQLite, Sessions, Snapshots, Inbox) is host-agnostic and identical to the main path.</p>
 <h2 id="implementierung">Implementation</h2>

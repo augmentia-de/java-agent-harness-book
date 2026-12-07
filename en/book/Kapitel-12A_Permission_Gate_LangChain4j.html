@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-12a-permission-gate-langchain4j">Chapter 12A – Permission Gate (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Permission gate as a host decision.</li>
-<li>LangChain4j guardrails as an alternative (optional).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>The permission gate is a host decision. The LangChain4j variant changes nothing about that; it can only offer additional guardrails.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Tool calls come from LangChain4j; the check stays before dispatch. Guardrails are an optional second layer, not a replacement for our decision.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The modes, the hash and the fail-closed behavior remain identical. The library must not take over the final check.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We check where the variant hooks in and why the security boundary stays the same.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>The permission gate remains host-agnostic (Chapter 12). LangChain4j additionally offers <strong>Guardrails</strong> (<code>InputGuardrail</code>, <code>OutputGuardrail</code>) for input/output validation. These can be used as a supplement to the permission gate, but do not replace it (guardrails check content, permission gate checks tool calls).</p>
 <h2 id="implementierung">Implementation</h2>

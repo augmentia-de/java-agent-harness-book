@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-07-agent-loop-minimal">Chapter 07 – Agent Loop (Minimal)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Implementing the core of the agent harness: <code>while(true)</code>-Loop that calls the model, executes tool calls and returns results.</li>
-<li>The methods <code>run()</code> (One-Shot) and <code>chat()</code> (preserve history).</li>
-<li>Understand why the loop returns control to the model after each tool call.</li>
-<li>Understand how the agent loop works with the model and tools.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent now has a model and tools. But there is no rhythm yet in which both work together: ask the model, execute a tool, return the result, ask again.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need the core of the harness: a loop that returns control to the model after every tool call. Otherwise the agent stops at a single proposal.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We implement the agent loop with <code>while(true)</code>, plus <code>run()</code> for a fresh run and <code>chat()</code> for a conversation with history. The loop is small, but it decides whether a model becomes an agent.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the flowchart: who calls whom, and when is the next step really finished?</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="was-ist-ein-agent-loop">What is an agent loop?</h3>
 <p>A <strong>Agent loop</strong> is a loop that repeats three steps:</p>

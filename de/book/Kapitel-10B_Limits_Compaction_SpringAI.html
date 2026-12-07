@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-10b-limits-compaction-spring-ai">Kapitel 10B – Limits &amp; Compaction (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Limits und Kompaktierung (identisch zum Hauptpfad).</li>
-<li>Keine Theorie; keine bibliotheksspezifischen Unterschiede.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Spring AI übernimmt den Modellaufruf, aber nicht die Verantwortung für Limits. Die Grenzen und die Compaction-Strategie bleiben bei uns.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Die Zusammenfassung läuft über das Spring-AI-Modell; die Zählung und die Abbruchbedingungen bleiben hostseitig.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Ein Agent ohne Limits bleibt ein Risiko – unabhängig vom Framework. Daran ändert Spring AI nichts.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir sehen uns an, wie die Spring-AI-Variante die Compaction in den bestehenden Loop einhängt.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Limits und Kompaktierung sind host-agnostisch und identisch zum Hauptpfad (Kap. 10). Spring AI bietet keine eigene Limit- oder Kompaktierungslogik.</p>
 <h2 id="implementierung">Implementierung</h2>

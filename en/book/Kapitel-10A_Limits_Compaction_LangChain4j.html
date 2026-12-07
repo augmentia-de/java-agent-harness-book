@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-10a-limits-compaction-langchain4j">Chapter 10A – Limits &amp; Compaction (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Limits (turns, costs, wall clock) and context compaction.</li>
-<li>Not a theory; no library-specific differences.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Limits and compaction are host tasks. The LangChain4j variant changes nothing about that – only the model call used to summarize the context.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Compaction uses the LangChain4j model; counting and limits remain in our harness.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The safety logic remains identical: check first, call second, never run unbounded. The framework is replaceable.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We check the few places where the variant touches the host.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>Limits and compaction are host-agnostic and identical to the main path (Chapter 10). LangChain4j does not provide its own limit or compaction logic; the message list is managed as in the main path. Token counting uses LangChain4j's <code>TokenCountEstimator</code> (optional) or the previous heuristic.</p>
 <h2 id="implementierung">Implementation</h2>

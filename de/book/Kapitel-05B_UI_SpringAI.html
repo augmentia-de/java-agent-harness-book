@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-05b-ui-spring-ai">Kapitel 05B – UI (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Web-UI mit Spring AI-Backend (Spring Boot Host).</li>
-<li>Keine Theorie; nur bibliotheksspezifische Unterschiede.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-ziel">Wir bleiben beim selben Ziel</h2>
+<p>Die Oberfläche bleibt, die Geschichte bleibt: links chatten, rechts sehen, was der Agent gerade tut. Nur der Host kommt diesmal von Spring Boot.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Spring Boot übernimmt Start, Konfiguration und HTTP-Schicht. Der Chat-Endpunkt wird zu einem Spring-Controller.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die UI und die grundlegende Idee der REST-Schnittstelle bleiben unverändert. Das ist der Test dafür, wie gut unsere Grenzen gezogen sind.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir sehen uns die Spring-AI-Variante der UI an und achten darauf, was der Framework-Host verdeckt.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Die UI ist identisch zum Hauptpfad (Kap. 05). Der Unterschied: Spring Boot serviert statische Dateien automatisch und bietet <code>@RestController</code> für die Endpunkte. <code>ChatHandler</code> nutzt <code>ChatClient</code> (Spring AI) statt des manuellen OpenAI-Clients. Tool-Calling über <code>@Tool</code> oder <code>FunctionCallback</code>.</p>
 <h2 id="implementierung">Implementierung</h2>

@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-09a-fehlerbehandlung-retry-langchain4j">Chapter 09A – Error Handling &amp; Retry (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Error handling and retry with LangChain4j model.</li>
-<li>Not a theory; short section on library-specific implementation.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Errors do not disappear just because we use LangChain4j. The retry loop stays in the host; the library only gives us different exception types.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>LangChain4j exceptions must be mapped to our distinction between retryable and non-retryable. The backoff stays the same.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The strategy remains host-side: classify, limit, observe. A library is not a substitute for an error policy.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at the adaptation at the boundary between LangChain4j and our retry loop.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j throws errors on HTTP <code>RuntimeException</code> (or specific exceptions like <code>HttpHeaders</code>-error). Retry logic is not built in - you implement it like in the main path (Chapter 09) around the <code>chatModel.generate()</code>-Call. Error-as-Observation remains the same: tool errors are returned as text in the conversation.</p>
 <h2 id="implementierung">Implementation</h2>

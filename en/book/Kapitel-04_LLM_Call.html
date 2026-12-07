@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-04-llm-call-minimal">Chapter 04 – LLM Call (Minimal)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Apply the basic concepts from Chapter 00 and that <code>Model</code>-Define interface as port.</li>
-<li>An OpenAI adapter and a <code>FakeModel</code> for deterministic testing.</li>
-<li>You can alternatively implement the same step with LangChain4j and Spring AI.</li>
-<li>Understand how an HTTP call to an LLM is structured and how the response is processed.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The project is standing, but the agent is still silent. We have a skeleton where code can live; now we need the first real contact with the model.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We lack a clean boundary between our agent and the LLM. If we spread the HTTP call everywhere, every test depends on the provider. And without a <code>FakeModel</code>, we cannot reliably check what our code does.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We define a small <code>Model</code> interface as a port. Behind it, an OpenAI adapter handles the real call and a <code>FakeModel</code> supports deterministic tests. That keeps the agent independent of whichever model is answering.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We first look at what an LLM call over HTTP looks like, then shape it into something our harness understands.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="grundlagen-siehe-kapitel-00">Basics: see Chapter 00</h3>
 <p>The six basic concepts - language model, tokenization, context window, reasoning, quantization, local/cloud - are in <strong>Chapter 00 (How LLMs Work)</strong> explained in detail. The short version is sufficient for this chapter:</p>

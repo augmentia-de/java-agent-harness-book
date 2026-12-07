@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-04a-llm-call-langchain4j">Chapter 04A – LLM Call (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Abstract LLM calls via LangChain4j's ChatLanguageModel.</li>
-<li>Understand differences to the manual OpenAI protocol (Chapter 04).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>The agent needs access to the model. In the main path we built that access ourselves over HTTP; with LangChain4j we can delegate the same idea to a library.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Instead of raw JSON and <code>HttpClient</code>, this variant works with <code>ChatLanguageModel</code>. The <code>Model</code> interface stays; the adapter underneath becomes thinner.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The question remains the same: how does a message reach the model, and how does an answer come back? That comparison is what makes the variant useful.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at the LangChain4j implementation and compare it step by step with chapter 04.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j abstracts the LLM call behind <code>ChatLanguageModel</code> (synchronous) and <code>StreamingChatLanguageModel</code> (streaming). The library takes care of the request/response mapping (messages, tools, tool_calls). Instead of manual JSON serialization you use <code>ChatMessage</code>-Objects (<code>SystemMessage</code>, <code>UserMessage</code>, <code>AiMessage</code>, <code>ToolExecutionResultMessage</code>). Tool schemas are automatically selected <code>@Tool</code>-annotated methods generated.</p>
 <h2 id="implementierung">Implementation</h2>

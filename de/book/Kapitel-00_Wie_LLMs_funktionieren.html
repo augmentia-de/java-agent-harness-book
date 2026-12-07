@@ -176,17 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-00-wie-llms-funktionieren">Kapitel 00 – Wie LLMs funktionieren</h1>
-<h2 id="lernziele">Lernziele</h2>
-<p>Nach diesem Kapitel kannst du:</p>
-<ul>
-<li>Training und Inferenz sauber unterscheiden und erklären, warum eine lange Unterhaltung kein Training ist.</li>
-<li>Tokenisierung als eigene Größe von Zeichen, Wörtern und Bytes abgrenzen.</li>
-<li>Das Kontextfenster als knappe Arbeitsressource budgetieren (System, Tools, Verlauf, Retrieval, Ausgabe).</li>
-<li>Prefill und Decode sowie den KV-Cache einordnen.</li>
-<li>Reasoning, Quantisierung und die Entscheidung „lokal oder Cloud" bewerten.</li>
-<li>Erklären, warum Token-Wahrscheinlichkeiten keine Wahrheitswahrscheinlichkeiten sind.</li>
-</ul>
-<p>Dieses Kapitel legt das Fundament. Alle späteren Kapitel – vom ersten Modellaufruf bis zum Agent-Loop – bauen auf diesen Begriffen auf.</p>
+<h2 id="worum-es-geht">Worum es geht</h2>
+<p>Bevor wir den ersten Agenten bauen, müssen wir verstehen, was ein Sprachmodell eigentlich tut. Nicht als Zauberkasten, sondern als eine Funktion, die aus Tokens eine Wahrscheinlichkeitsverteilung berechnet.</p>
+<h2 id="warum-wir-das-brauchen">Warum wir das brauchen</h2>
+<p>Jede spätere Entscheidung hängt an diesen Grundlagen: Warum ist eine lange Unterhaltung kein Training? Warum kostet ein üppiger System-Prompt Geld? Warum ist eine hohe Token-Wahrscheinlichkeit noch kein Beweis für eine wahre Aussage?</p>
+<h2 id="was-du-danach-mitnimmst">Was du danach mitnimmst</h2>
+<p>Du kannst Training und Inferenz auseinanderhalten, Tokenisierung und Kontextfenster als knappe Ressourcen einordnen und die wichtigsten Begriffe von Prefill bis Quantisierung sicher verwenden.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen bei der einen Funktion an, aus der alles andere folgt: der Vorhersage des nächsten Tokens.</p>
 <h2 id="1-sprachmodelle-training-inferenz-und-wahrscheinlichkeiten">1. Sprachmodelle: Training, Inferenz und Wahrscheinlichkeiten</h2>
 <p>Ein Sprachmodell ist eine <strong>parametrisierte Funktion</strong>, die aus einer Tokenfolge eine Wahrscheinlichkeitsverteilung über mögliche nächste Tokens berechnet. Bei einem Decoder-Transformer werden Token-Embeddings, Positionsinformation, maskierte Selbstaufmerksamkeit (Attention) und Feedforward-Blöcke verarbeitet. Attention berechnet <code>softmax(QKᵀ/√d)·V</code>; die kausale Maske verhindert den Blick auf zukünftige Positionen.</p>
 <p><strong>Training vs. Inferenz.</strong> Beim Training werden die Modellparameter (Gewichte) durch Gradienten verändert. Bei der Inferenz bleiben die Gewichte unverändert – auch eine lange Unterhaltung ist deshalb <strong>kein</strong> Training. Das Modell passt sich nicht an; es verarbeitet die Unterhaltung nur als Kontext (Tokens). Wenn ein Modell durch Beispiele im Prompt sein Verhalten ändert, nennt man das <strong>In-Context Learning</strong>. Dieses Verhalten ist temporär und hängt vollständig vom bereitgestellten Kontext ab.</p>

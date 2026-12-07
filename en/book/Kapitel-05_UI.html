@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-05-ui-chatfenster-links-property-panel-rechts">Chapter 05 – UI: Chat window (left) + Property Panel (right)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Build a web UI with two panels: a chat window for system use on the left, a property panel for configuration and status on the right.</li>
-<li>REST endpoints (<code>/api/properties</code>, <code>/api/chat</code>) provide.</li>
-<li>Design the UI so that it can be expanded in each further phase.</li>
-<li>Understand how a browser communicates with a Java backend over HTTP.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can now talk to a model. But we can only watch it through the console – and that becomes impractical as soon as we want to keep an eye on tool calls, cost and errors.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need an interface that makes the agent usable: a place for messages, a place for state and later a place for approvals. Without that visibility, every next step becomes a blind flight.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We build a small web UI with two panels: chat on the left, properties and state on the right. The first REST endpoints <code>/api/properties</code> and <code>/api/chat</code> complete the picture.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with how a browser and a Java backend talk to each other – and why clean state in the UI is more than decoration.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="was-ist-ein-web-ui-und-warum-braucht-ein-agent-eines">What is a web UI and why does an agent need one?</h3>
 <p>A coding agent is a command line tool? Not necessarily. A <strong>Web UI</strong> makes the agent usable by people who don't live in the shell. But more than that: a UI is a <strong>observation tool</strong>. It shows what the agent does, what tools it calls, how much it costs and where it hangs.</p>

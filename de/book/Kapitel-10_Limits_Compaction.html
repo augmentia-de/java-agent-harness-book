@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-10-limits-compaction">Kapitel 10 – Limits &amp; Compaction</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Ressourcen begrenzen (<code>maxTurns</code>, <code>maxCost</code>, Wall-Clock).</li>
-<li>Den Kontext per Token-Schätzung überwachen und bei Schwellenwert kompaktieren.</li>
-<li>Verstehen, warum Compaction eine abgeleitete Ansicht ist und wichtige Daten strukturiert gespeichert werden sollten.</li>
-<li>Verstehen, warum Limits in einem Agent-Loop unverzichtbar sind.</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Der Agent kann jetzt mit Fehlern umgehen. Aber er kann auch immer weiterlaufen, Tokens verbrennen und den Kontext volllaufen lassen.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Uns fehlen Grenzen: maximale Turns, maximale Kosten und eine Wanduhr. Und wir brauchen einen Plan für den Fall, dass der Verlauf zu groß wird.</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir begrenzen Ressourcen und kompaktieren den Kontext bei einem Schwellenwert. Dabei bleibt Compaction eine abgeleitete Ansicht – wichtige Daten werden strukturiert gespeichert, nicht nur zusammengefasst.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der unangenehmen Frage an: Woran merkt ein Agent, dass er aufhören sollte?</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="warum-braucht-ein-agent-limits">Warum braucht ein Agent Limits?</h3>
 <p>Ein Agent-Loop ohne Limits ist wie ein Auto ohne Bremse. Das Modell könnte:</p>

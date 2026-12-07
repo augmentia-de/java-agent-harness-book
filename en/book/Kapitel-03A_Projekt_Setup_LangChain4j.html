@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-03a-projekt-setup-langchain4j">Chapter 03A – Project Setup (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Set up a LangChain4j project with plain Java host.</li>
-<li>Understand the differences to the Plain Java main path (Chapter 03).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-ziel">We stay with the same goal</h2>
+<p>The main path is in place: a plain Java project with Maven and a clear structure. For the LangChain4j variant we do not build something completely different; we build the same host with another library underneath.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>The LangChain4j dependency comes in; the model call and tool definitions will take a different shape later.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The project structure, build and testing idea remain familiar. That is exactly the point: the library should extend the host, not take it over.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We first look at how the project looks in LangChain4j and then compare it with chapter 03.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j provides its own HTTP client and model abstractions. Instead <code>java.net.http.HttpClient</code> and manual JSON serialization is used <code>ChatLanguageModel</code> and <code>AiServices</code>. The host remains plain Java (no Spring). Quarkus can be used as runtime (Quarkus-LangChain4j-Extension).</p>
 <h2 id="implementierung">Implementation</h2>

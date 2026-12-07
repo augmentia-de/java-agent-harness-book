@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-06-tool-surface">Chapter 06 – Tool Surface</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Designing a tool system: JSON schema definition, dispatch, error handling, truncation.</li>
-<li>Understand how an LLM generates tool calls and how the host executes them.</li>
-<li>Understand the difference between tool definition (schema) and tool implementation.</li>
-<li>You can alternatively implement the same step with LangChain4j and Spring AI.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can answer, but it cannot do anything yet. For a coding agent that is not enough: it should read files, run commands or change content.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need a controlled tool layer. The model must not simply execute arbitrary code; it needs clear schemas, a dispatch mechanism and a sensible way to handle errors.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We design the tool surface: JSON schema for the description, dispatch for execution, error handling and truncation for the result. The model proposes, the host executes.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with how a tool call is created at all – and where the boundary between proposal and execution lies.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="was-ist-ein-tool">What is a tool?</h3>
 <p>A <strong>Tool</strong> is a function that the agent (the LLM) can call to interact with the outside world. Without tools, the model can only generate text - it can't read files, can't run commands, can't perform searches.</p>

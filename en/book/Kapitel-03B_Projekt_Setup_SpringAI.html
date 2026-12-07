@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-03b-projekt-setup-spring-ai">Chapter 03B – Project Setup (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Setting up a Spring AI project with Spring Boot.</li>
-<li>Understand differences from the plain Java main path.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-ziel">We stay with the same goal</h2>
+<p>The Spring AI variant does not start from scratch either. We take the project from chapter 03 and move the host to Spring Boot.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Spring Boot brings a different start, configuration and dependencies. That is more infrastructure – but also less manual work.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The task remains: a clean project in which the agent can grow. We deliberately compare this variant with the plain Java path.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the Spring AI project and note what the framework host takes off our plate – and what we pay for it.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>Spring AI uses Spring Boot as host (autoconfiguration, DI, web starter). Instead of manual wiring you use <code>@Bean</code> and <code>@Autowired</code>. The LLM abstraction is <code>ChatClient</code> / <code>ChatModel</code>. Spring AI offers <code>spring-ai-starter-model-openai</code> for OpenAI-compatible endpoints. The advantage: Autoconfiguration, advisor chain, MCP starter, RAG integration.</p>
 <h2 id="implementierung">Implementation</h2>

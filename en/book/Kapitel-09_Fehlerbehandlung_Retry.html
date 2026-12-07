@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-09-fehlerbehandlung-retry">Chapter 09 – Error Handling &amp; Retry</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Classify provider errors semantically (retryable vs. non-retryable).</li>
-<li>Implement exponential backoff.</li>
-<li>Return tool errors as observation (Error-as-Observation).</li>
-<li>Understand why error handling in an agent loop is different than in classic software.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can run. But it runs in a world where networks wobble, providers are overloaded and tools fail. A single error must not throw away all the work.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We lack a clear approach to errors: which ones are temporary, which are not? When is a retry worth it, and when must we return the error to the model as an observation?</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We classify provider errors, implement exponential backoff and feed tool errors back as observations. That turns a crash into information the agent can work with.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with why error handling in an agent loop looks different from classic software.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="warum-ist-fehlerbehandlung-im-agent-loop-anders">Why is error handling different in the agent loop?</h3>
 <p>In classic software, if an error occurs, you throw an exception and abort. The user sees an error message. Complete.</p>

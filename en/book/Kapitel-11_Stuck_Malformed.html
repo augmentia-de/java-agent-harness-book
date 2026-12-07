@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-11-stuck-detection-malformed-handling">Chapter 11 – Stuck Detection &amp; Malformed Handling</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Detect endless loops through repeated identical tool calls (hard stop).</li>
-<li>Cancel too many incorrect answers.</li>
-<li>Understand how stuck detection and limits interact.</li>
-<li>Understand why an agent sometimes “hangs” and how to recognize it.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent now has limits. But sometimes it does not run too long; it runs in circles, calling the same tool again or producing empty answers.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need an early warning system for repetitions and malformed model output. A hard turn limit alone notices too late that something is wrong.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We detect identical tool signatures, count bad answers and intervene before the agent continues pointlessly. Stuck detection and limits complement each other.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with how an agent can “hang” at all – and why that often looks like progress.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="warum-hangt-ein-agent">Why does an agent hang?</h3>
 <p>An agent can enter an infinite loop if:</p>

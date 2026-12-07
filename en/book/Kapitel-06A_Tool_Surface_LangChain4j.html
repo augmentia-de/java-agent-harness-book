@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-06a-tool-surface-langchain4j">Chapter 06A – Tool Surface (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Tools via LangChain4j's <code>@Tool</code>-Define annotation.</li>
-<li>Use automatic schema generation.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>The agent needs tools. In the main path we described and dispatched them ourselves; LangChain4j can take part of that off our hands.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>The <code>@Tool</code> annotation produces the schema, and the library takes over part of the tool definition. The host keeps control over execution.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The question remains: which tools do we show the model, and what happens on errors? Only the path there becomes shorter.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at how much schema generation we really want – and where we prefer to keep control ourselves.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j automatically generates tool schemas from Java methods <code>@Tool</code>. Instead of manual JSON schema definition and <code>dispatch()</code>-Switch uses declarative methods. AiServices automatically integrates tools into the agent loop. Error-as-Observation is built in. MCP tools are available via <code>McpToolProvider</code> as <code>ToolProvider</code> integrated.</p>
 <h2 id="implementierung">Implementation</h2>

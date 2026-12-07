@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-07b-agent-loop-spring-ai">Kapitel 07B – Agent-Loop (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Agent-Loop über Spring AI's ChatClient und ToolCallingManager.</li>
-<li>Unterschiede zum manuellen Loop (Kap. 07) verstehen.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-rhythmus">Wir bleiben beim selben Rhythmus</h2>
+<p>Auch Spring AI ändert nichts an der Grundidee: Modell fragen, Tool ausführen, Ergebnis zurückgeben, weiterdenken.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Spring AI bringt <code>ChatClient</code> und <code>ToolCallingManager</code> mit. Der Loop wird dadurch kürzer, aber nicht beliebig.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die Kontrolle über Tool-Ausführung und Abbruchbedingungen bleibt bei uns. Das Framework darf den Ablauf unterstützen, nicht verantworten.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir bauen die Spring-AI-Variante und prüfen, ob der Loop noch so nachvollziehbar ist wie im manuellen Pfad.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Spring AI bietet <code>ChatClient</code> mit automatischem Tool-Calling-Loop (über <code>ToolCallAdvisor</code>) oder manuellen Loop mit <code>ChatModel.call()</code> und <code>ToolCallingManager</code>. Für volle Kontrolle (Limits, Stuck-Detection, Permission-Gate) nutzt man den manuellen Loop; <code>ChatClient</code> mit Advisor eignet sich für einfache Fälle. Tools werden über <code>@Tool</code> oder <code>FunctionCallback</code> registriert.</p>
 <h2 id="implementierung">Implementierung</h2>

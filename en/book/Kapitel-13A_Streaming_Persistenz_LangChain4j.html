@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-13a-streaming-persistenz-langchain4j">Chapter 13A – Streaming &amp; Persistence (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Streaming via LangChain4j's StreamingChatLanguageModel.</li>
-<li>Persistence identical to the main path (Chapter 13).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Streaming and persistence remain the same tasks. For the LangChain4j variant, the streaming adapter changes, not the storage idea.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Tokens arrive via <code>StreamingChatLanguageModel</code>; session and snapshot logic remain host-side.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The UI still expects a stream, and SQLite remains the source of history. Only the path of the tokens is different.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at how the variant feeds the stream into the same SSE channel.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j offers <code>StreamingChatLanguageModel</code> with <code>onPartialResponse</code>, <code>onCompleteResponse</code> and <code>onError</code>-Callbacks. Instead of manual SSE parsing (data: lines) you use these callbacks. Persistence (SQLite, Sessions, Snapshots, Inbox) is host-agnostic and identical to the main path.</p>
 <h2 id="implementierung">Implementation</h2>

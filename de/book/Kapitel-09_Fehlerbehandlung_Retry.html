@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-09-fehlerbehandlung-retry">Kapitel 09 – Fehlerbehandlung &amp; Retry</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Provider-Fehler semantisch klassifizieren (retryable vs. non-retryable).</li>
-<li>Exponential Backoff implementieren.</li>
-<li>Tool-Fehler als Observation zurückführen (Error-as-Observation).</li>
-<li>Verstehen, warum Fehlerbehandlung in einem Agent-Loop anders ist als in klassischer Software.</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Der Agent kann laufen. Aber er läuft in einer Welt, in der Netze wackeln, Provider überlastet sind und Tools scheitern. Ein einzelner Fehler darf nicht die ganze Arbeit wegwerfen.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Uns fehlt ein klarer Umgang mit Fehlern: Welche sind vorübergehend, welche nicht? Wann lohnt ein Retry, und wann müssen wir den Fehler als Beobachtung an das Modell zurückgeben?</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir klassifizieren Provider-Fehler, implementieren exponentielles Backoff und führen Tool-Fehler als Beobachtung zurück. So wird aus einem Absturz eine Information, mit der der Agent weiterarbeiten kann.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der Frage an, warum Fehlerbehandlung in einem Agent-Loop anders aussieht als in klassischer Software.</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="warum-ist-fehlerbehandlung-im-agent-loop-anders">Warum ist Fehlerbehandlung im Agent-Loop anders?</h3>
 <p>In klassischer Software wirft man bei einem Fehler eine Exception und bricht ab. Der Nutzer sieht eine Fehlermeldung. Fertig.</p>

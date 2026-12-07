@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-12a-permission-gate-langchain4j">Kapitel 12A – Permission Gate (LangChain4j)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Permission-Gate als Host-Entscheidung.</li>
-<li>LangChain4j-Guardrails als Alternative (optional).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Das Permission Gate ist eine Entscheidung des Hosts. Die LangChain4j-Variante ändert daran nichts; sie kann höchstens zusätzliche Guardrails anbieten.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Die Tool-Aufrufe kommen aus LangChain4j, die Prüfung bleibt vor dem Dispatch. Guardrails sind eine optionale zweite Schicht, kein Ersatz für unsere Entscheidung.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die Modi, der Hash und das Fail-closed-Verhalten bleiben identisch. Die Bibliothek darf die letzte Kontrolle nicht übernehmen.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir prüfen, wo die Variante ansetzt und warum die Sicherheitsgrenze gleich bleibt.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">Wie es in LangChain4j implementiert ist</h2>
 <p>Das Permission-Gate bleibt host-agnostisch (Kap. 12). LangChain4j bietet zusätzlich <strong>Guardrails</strong> (<code>InputGuardrail</code>, <code>OutputGuardrail</code>) für Input/Output-Validierung. Diese können als Ergänzung zum Permission-Gate genutzt werden, ersetzen es aber nicht (Guardrails prüfen Inhalte, Permission-Gate prüft Tool-Aufrufe).</p>
 <h2 id="implementierung">Implementierung</h2>

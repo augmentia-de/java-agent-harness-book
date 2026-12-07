@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-08-kontext-discovery">Chapter 08 – Contextual Discovery</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Project instructions (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursorrules</code>, <code>CONTEXT.md</code>, <code>GEMINI.md</code>) automatically find from cwd to root.</li>
-<li>Embed the found instructions in the system prompt.</li>
-<li>Understand the root-to-leaf order (specific rules override general ones).</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can now call models and use tools. But it does not yet know which rules apply in this project – or where they live.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>Project instructions such as <code>AGENTS.md</code> or <code>CLAUDE.md</code> must be found automatically and embedded in the system prompt. Otherwise every run starts from zero.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We search from the current directory up to the root for context files and assemble the rules in the right order: specific instructions override general ones.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the question of which files count as project context at all – and why their order is more than a detail.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="kontext-ist-eine-knappe-ressource">Context is a scarce resource</h3>
 <p>When starting, a coding agent should traverse the hierarchy from the working directory to the root and collect all known context files. This allows project-specific instructions without explicit configuration. Root-to-leaf order: top-level rules first, specific rules later (override). The origin of each rule is given above <code>&lt;ctx path='…'&gt;</code>-Tags marked.</p>

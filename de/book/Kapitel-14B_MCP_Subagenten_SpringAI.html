@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-14b-mcp-subagenten-spring-ai">Kapitel 14B – MCP &amp; Subagenten (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>MCP-Integration über Spring AI MCP Starter.</li>
-<li>Sub-Agenten mit Spring AI ChatModel.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Spring AI kann die MCP-Anbindung vereinfachen, aber nicht die Verantwortung für Rechte und Kontext übernehmen.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Die MCP-Integration läuft über den Spring-AI-MCP-Starter, die Subagenten über das Spring-AI-Modell. Die Allowlist bleibt unsere Grenze.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Subagenten bleiben isoliert, und Trust-Tiers bleiben eine Host-Entscheidung. Das Framework ist Transport, nicht Politik.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir prüfen, wie der Spring-Starter MCP-Tools registriert und wo unsere Kontrolle beginnt.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Spring AI bietet einen <strong>MCP-Starter</strong> (<code>spring-ai-mcp-client-spring-boot-starter</code>), der MCP-Server automatisch entdeckt und deren Tools als <code>FunctionCallback</code> registriert. Statt eigenem JSON-RPC-Client nutzt man den Starter. Sub-Agenten nutzen <code>ChatClient</code> oder manuellen Loop mit Spring AI ChatModel.</p>
 <h2 id="implementierung">Implementierung</h2>

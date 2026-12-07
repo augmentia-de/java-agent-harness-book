@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-11b-stuck-detection-malformed-handling-spring-ai">Kapitel 11B – Stuck Detection &amp; Malformed-Handling (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Stuck-Detection (identisch zum Hauptpfad).</li>
-<li>Keine Theorie; keine bibliotheksspezifischen Unterschiede.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Auch Spring AI kann in Wiederholungen laufen. Die Erkennung bleibt deshalb im Host – unabhängig davon, wie elegant der Modellaufruf aussieht.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Die Tool-Calls werden anders übersetzt, die Signaturprüfung bleibt gleich.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Ein wiederholter identischer Aufruf bleibt ein Warnsignal. Daran ändert das Framework nichts.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir sehen uns an, wo die Spring-AI-Variante in die bestehende Stuck-Erkennung einfließt.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Stuck-Detection ist host-agnostisch und identisch zum Hauptpfad (Kap. 11). Spring AI wirft bei malformed Responses <code>RuntimeException</code>, die wie im Hauptpfad behandelt werden.</p>
 <h2 id="implementierung">Implementierung</h2>

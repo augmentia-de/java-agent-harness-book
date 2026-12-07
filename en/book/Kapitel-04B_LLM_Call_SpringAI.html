@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-04b-llm-call-spring-ai">Chapter 04B – LLM Call (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Abstract LLM calls via Spring AI's ChatClient.</li>
-<li>Understand differences to the manual OpenAI protocol (Chapter 04).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Spring AI does not suddenly solve a different problem either. The agent still needs clean access to the model – only this time the adapter comes from the Spring ecosystem.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Spring AI brings <code>ChatClient</code> and auto-configuration. We leave more of the HTTP and bean handling to it.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The <code>Model</code> interface and the <code>FakeModel</code> remain our stable boundary. The library sits behind it, not in front of it.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We build the Spring AI adapter and check whether the agent remains as predictable as in the manual path.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>Spring AI offers <code>ChatClient</code> (fluent API) and <code>ChatModel</code> (lower level). The <code>ChatClient</code> uses internally <code>ToolCallingManager</code> for tool calling. Instead of manual JSON serialization you use <code>Prompt</code>, <code>UserMessage</code>, <code>SystemMessage</code>. Tool schemas are provided via <code>@Tool</code>-Annotations generated on methods. The library handles response mapping (<code>ChatResponse</code>, <code>Generation</code>).</p>
 <h2 id="implementierung">Implementation</h2>

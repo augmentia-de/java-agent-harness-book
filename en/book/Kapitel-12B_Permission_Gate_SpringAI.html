@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-12b-permission-gate-spring-ai">Chapter 12B – Permission Gate (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Permission gate (identical to the main path).</li>
-<li>Spring AI Guardrails as an alternative (optional).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Spring AI must not decide on its own whether a write access is allowed either. The permission gate remains a host invariant.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Spring AI brings guardrails as an optional layer. The actual approval stays with our gate and the approval dialog.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The three modes, the binding to arguments and the fail-closed behavior remain unchanged.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at how the Spring AI variant handles the same security decision.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>The permission gate remains host-agnostic (Chapter 12). Spring AI also offers <strong>Advisors</strong> and <strong>Guardrails</strong> for input/output validation. These can be used as a supplement to the permission gate.</p>
 <h2 id="implementierung">Implementation</h2>

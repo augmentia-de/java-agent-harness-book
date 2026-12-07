@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-05a-ui-langchain4j">Chapter 05A – UI (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Web UI with LangChain4j backend.</li>
-<li>Not a theory; only the library-specific differences.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-ziel">We stay with the same goal</h2>
+<p>The UI from chapter 05 works. For the LangChain4j variant we do not change the layout, only the engine behind it.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>The chat now talks to the LangChain4j model instead of the manual adapter. The endpoints and the interface stay the same.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The structure with chat window and property panel remains our common thread. That is exactly how the UI proves it is independent of the model adapter.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look only at the places where LangChain4j touches the host.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>The UI is identical to the main path (Chapter 05). The difference lies in the backend: <code>ChatHandler</code> calls <code>LangChain4jModel.complete()</code> instead of the manual OpenAI client. LangChain4j handles tool calling internally, making the handler simpler.</p>
 <h2 id="implementierung">Implementation</h2>

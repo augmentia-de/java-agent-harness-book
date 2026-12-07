@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-08b-kontext-discovery-spring-ai">Kapitel 08B – Kontext-Discovery (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Kontext-Discovery (identisch zum Hauptpfad).</li>
-<li>Keine Theorie; keine bibliotheksspezifischen Unterschiede.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Auch mit Spring AI bleibt die Kontext-Discovery eine Aufgabe des Hosts. Das Framework ändert nichts daran, welche Projektregeln gelten.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Der Spring-Host stellt den System-Prompt anders zusammen, aber die gefundenen Dateien und ihre Reihenfolge bleiben gleich.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die Regel bleibt: von spezifisch nach allgemein, mit klarer Herkunft. Die Bibliothek ist nur der Transportweg zum Modell.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir sehen uns an, an welcher Stelle Spring AI den vorbereiteten Kontext übernimmt.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Kontext-Discovery ist host-agnostisch und identisch zum Hauptpfad (Kap. 08). Spring AI bietet keine eigene Kontext-Discovery.</p>
 <h2 id="implementierung">Implementierung</h2>

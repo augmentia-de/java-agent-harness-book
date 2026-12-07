@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-10a-limits-compaction-langchain4j">Kapitel 10A – Limits &amp; Compaction (LangChain4j)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Limits (Turns, Kosten, Wanduhr) und Kontext-Kompaktierung.</li>
-<li>Keine Theorie; keine bibliotheksspezifischen Unterschiede.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Limits und Compaction sind Host-Aufgaben. Die LangChain4j-Variante ändert daran nichts – sie ändert nur den Modellaufruf, mit dem wir den Kontext zusammenfassen.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Die Compaction nutzt das LangChain4j-Modell, die Zählung und die Grenzen bleiben in unserem Harness.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die Sicherheitslogik bleibt identisch: erst prüfen, dann aufrufen, nie unbegrenzt. Das Framework ist austauschbar.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir prüfen die wenigen Stellen, an denen die Variante den Host berührt.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">Wie es in LangChain4j implementiert ist</h2>
 <p>Limits und Kompaktierung sind host-agnostisch und identisch zum Hauptpfad (Kap. 10). LangChain4j bietet keine eigene Limit- oder Kompaktierungslogik; die Nachrichtenliste wird wie im Hauptpfad verwaltet. Token-Zählung nutzt LangChain4j's <code>TokenCountEstimator</code> (optional) oder die bisherige Heuristik.</p>
 <h2 id="implementierung">Implementierung</h2>

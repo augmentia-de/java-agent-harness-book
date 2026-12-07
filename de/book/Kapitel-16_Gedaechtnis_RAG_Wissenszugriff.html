@@ -176,19 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-16-gedachtnis-rag-und-wissenszugriff">Kapitel 16 – Gedächtnis, RAG und Wissenszugriff</h1>
-<h2 id="lernziele">Lernziele</h2>
-<p>Nach diesem Kapitel kannst du:</p>
-<ul>
-<li>Arbeits-, episodisches, semantisches und prozedurales Gedächtnis unterscheiden.</li>
-<li>Speicherverträge für persistente Einträge entwerfen (Herkunft, Zeit, Geltungsbereich, Version, Ablauf).</li>
-<li>Embeddings, Kosinusähnlichkeit und die Grenzen semantischer Ähnlichkeit einordnen.</li>
-<li>Chunking-Strategien und ihre Auswirkung auf Retrieval-Qualität bewerten.</li>
-<li>exakte und approximative Vektorsuche (HNSW) vergleichen.</li>
-<li>Hybrid Search, Reciprocal Rank Fusion und Reranking erklären.</li>
-<li>Agentic RAG mit Budget, Belegprüfung und kontrollierter Enthaltung entwerfen.</li>
-<li>Retrieval- und Generierungsfehler getrennt evaluieren.</li>
-</ul>
-<p>Dieses Kapitel baut auf Kapitel 00 (Kontextfenster), Kapitel 01 (Kontext und Vertrauensgrenzen) und Kapitel 08 (Kontext-Discovery) auf. Es erklärt die Konzepte, die in den Framework-Beispielen (Kapitel 17 und 18) praktisch gezeigt werden.</p>
+<h2 id="worum-es-geht">Worum es geht</h2>
+<p>Ein Agent kann einen Kontext verarbeiten – aber er hat noch kein Gedächtnis. In diesem Kapitel geht es darum, wie Wissen gespeichert, gefunden und wieder in den Kontext gebracht wird.</p>
+<h2 id="warum-wir-das-brauchen">Warum wir das brauchen</h2>
+<p>Ohne Gedächtnis beginnt jeder Lauf bei null. Ohne gutes Retrieval holen wir die falschen Dokumente, und ohne Belegprüfung wird aus einer Antwort schnell eine Behauptung.</p>
+<h2 id="was-du-danach-mitnimmst">Was du danach mitnimmst</h2>
+<p>Du kannst Gedächtnisarten unterscheiden, Speicherverträge entwerfen, Embeddings und Chunking einordnen und Agentic RAG mit Budget und kontrollierter Enthaltung planen.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der Frage an, was ein Agent überhaupt „erinnern“ soll – und was besser draußen bleibt.</p>
 <h2 id="1-gedachtnisarten-und-speichervertrage">1. Gedächtnisarten und Speicherverträge</h2>
 <p>Gedächtnis in einem Agentensystem ist <strong>keine automatische Eigenschaft des LLM</strong>. Bei unveränderten Modellgewichten entstehen neue „Erinnerungen" durch externe Speicherung und späteres Laden in den Kontext.</p>
 <table>

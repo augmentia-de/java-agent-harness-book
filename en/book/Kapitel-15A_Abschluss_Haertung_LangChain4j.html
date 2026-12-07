@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-15a-abschluss-hartung-langchain4j">Chapter 15A – Completion &amp; Hardening (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Integration of all chapters with LangChain4j.</li>
-<li>Completion artifacts (ADR, Threat Model, Evaluation) as in the main path.</li>
-</ul>
+<h2 id="was-haben-wir-gebaut">What have we built?</h2>
+<p>The LangChain4j variant has traveled the same path: from project and model to tools, agent loop and extensions. Now it is integrated and made operational.</p>
+<h2 id="was-fehlt-zum-betrieb">What is still missing for operation?</h2>
+<p>As in the main path, we need ADRs, a threat model, an evaluation, tests and clear documentation of the boundaries.</p>
+<h2 id="was-wir-jetzt-abschliessen">What we finish now</h2>
+<p>We check the integration of all chapters, test coverage and whether the variant really only swaps the adapter.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the overall picture and then work through the open points.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>The final artifacts (ADR, Threat Model, Evaluation, README, IntegrationTest, JaCoCo) are identical to the main path (Chapter 15). LangChain4j specific: The dependencies in the POM include <code>langchain4j</code> and <code>langchain4j-open-ai</code> instead of the manual HTTP client. The test coverage refers to the LangChain4j wrappers.</p>
 <h2 id="implementierung">Implementation</h2>

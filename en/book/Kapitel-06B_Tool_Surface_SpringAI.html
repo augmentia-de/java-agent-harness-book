@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-06b-tool-surface-spring-ai">Chapter 06B – Tool Surface (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Tools via Spring AI's <code>@Tool</code>-Define annotation.</li>
-<li>Use automatic schema generation.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Spring AI does not turn the tool system into a different problem either. We still need a clear interface between model and execution.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Spring AI uses <code>@Tool</code> and its own tool callbacks. Schema generation comes from the framework; execution remains our responsibility.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The tool surface remains the place where we think about permissions, errors and limits. The framework only takes over part of the declaration.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We build the Spring AI variant and compare it with the manual dispatch from chapter 06.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>Spring AI offers <code>@Tool</code> for declarative tool definition and <code>ToolCallingManager</code> for orchestration. About <code>ToolCallAdvisor</code> Tool calling is integrated into the advisor chain. Instead of manual JSON schema definition, annotated methods are used. Error-as-observation is over <code>ToolExecutionException</code> installed. MCP tools are integrated via the Spring AI MCP starter.</p>
 <h2 id="implementierung">Implementation</h2>

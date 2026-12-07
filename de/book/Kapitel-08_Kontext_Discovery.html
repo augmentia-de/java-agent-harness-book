@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-08-kontext-discovery">Kapitel 08 – Kontext-Discovery</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Projektanweisungen (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursorrules</code>, <code>CONTEXT.md</code>, <code>GEMINI.md</code>) automatisch von cwd bis root finden.</li>
-<li>Die gefundenen Anweisungen in den System-Prompt einbetten.</li>
-<li>Die Reihenfolge root-to-leaf verstehen (spezifische Regeln überschreiben allgemeine).</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Der Agent kann inzwischen Modelle aufrufen und Werkzeuge nutzen. Aber er weiß noch nicht, welche Regeln in diesem Projekt gelten – und wo sie liegen.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Projektanweisungen wie <code>AGENTS.md</code> oder <code>CLAUDE.md</code> müssen automatisch gefunden und in den System-Prompt eingebettet werden. Sonst beginnt jeder Lauf bei null.</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir suchen vom aktuellen Verzeichnis bis zur Wurzel nach Kontextdateien und setzen die Regeln in der richtigen Reihenfolge zusammen: spezifische Anweisungen überschreiben allgemeine.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der Frage an, welche Dateien überhaupt als Projektkontext zählen – und warum die Reihenfolge dabei mehr ist als ein Detail.</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="kontext-ist-eine-knappe-ressource">Kontext ist eine knappe Ressource</h3>
 <p>Ein Coding-Agent sollte beim Start die Hierarchie von der Arbeitsdirectory bis zur Root durchlaufen und alle bekannten Kontext-Dateien sammeln. Dies ermöglicht projektspezifische Anweisungen ohne explizite Konfiguration. Root-to-leaf Reihenfolge: Top-Level-Regeln zuerst, spezifische Regeln später (Überschreibung). Die Herkunft jeder Regel wird über <code>&lt;ctx path='…'&gt;</code>-Tags markiert.</p>

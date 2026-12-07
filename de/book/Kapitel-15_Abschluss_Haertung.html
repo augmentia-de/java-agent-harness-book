@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-15-abschluss-hartung">Kapitel 15 – Abschluss &amp; Härtung</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Alle Kapitel integrieren und das System betriebsreif machen.</li>
-<li>Abschluss-Artefakte erstellen: ADR, Threat Model, Evaluation.</li>
-<li>Testabdeckung (JaCoCo ≥80 %) und Web-UI finalisieren.</li>
-</ul>
+<h2 id="was-haben-wir-gebaut">Was haben wir gebaut?</h2>
+<p>Aus einem Modellaufruf ist ein Agent geworden: mit Werkzeugen, einem Loop, Grenzen, Freigaben, Verlauf, UI und Audit-Events. Jetzt kommt der Teil, der oft fehlt: daraus ein System machen, das man betreiben kann.</p>
+<h2 id="was-fehlt-zum-betrieb">Was fehlt zum Betrieb?</h2>
+<p>Wir brauchen Entscheidungen, die nicht im Code stecken: ADRs, ein Threat Model und eine Evaluation. Dazu kommen Testabdeckung, Logging und ein letzter Blick auf die UI.</p>
+<h2 id="was-wir-jetzt-abschliessen">Was wir jetzt abschließen</h2>
+<p>Wir integrieren alle Kapitel, ziehen die Coverage-Grenze ein und dokumentieren, was das System kann – und wo seine Grenzen liegen.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen nicht mit neuem Code an, sondern mit der Frage: Was müsste ein fremder Entwickler wissen, bevor er diesem Agenten vertraut?</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="sicherheit-und-governance">Sicherheit und Governance</h3>
 <p>Ein <strong>Threat Model</strong> beginnt mit Assets, Akteuren und Vertrauensgrenzen:</p>

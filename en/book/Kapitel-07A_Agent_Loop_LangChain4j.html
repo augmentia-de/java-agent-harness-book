@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-07a-agent-loop-langchain4j">Chapter 07A – Agent Loop (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Agent loop via LangChain4j's AiServices or manual loop with ChatLanguageModel.</li>
-<li>Understand the differences to the manual loop (Chapter 07).</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-rhythmus">We stay with the same rhythm</h2>
+<p>The agent loop from chapter 07 is the core. For the LangChain4j variant we do not change the rhythm, only the way we address the model.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>The variant can use <code>AiServices</code> or a manual loop with <code>ChatLanguageModel</code>. The outer flow stays the same.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>We still want to return to the model after every tool call. That rhythm is what makes the agent an agent – regardless of the library.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at how much loop LangChain4j takes off our hands and what we keep ourselves.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j offers two approaches: (1) <strong>AiServices</strong> with automatic tool calling loop (the framework calls tools and feeds back results until the model responds without a tool call). (2) <strong>Manual loop</strong> with <code>ChatLanguageModel.generate()</code> and own news management. For full control (limits, stuck detection, permission gate) use the manual loop; AiServices is suitable for simple cases.</p>
 <h2 id="implementierung">Implementation</h2>

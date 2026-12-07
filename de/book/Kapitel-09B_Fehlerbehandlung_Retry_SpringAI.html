@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-09b-fehlerbehandlung-retry-spring-ai">Kapitel 09B – Fehlerbehandlung &amp; Retry (Spring AI)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Fehlerbehandlung und Retry mit Spring AI ChatModel.</li>
-<li>Keine Theorie; kurzer Abschnitt zur bibliotheksspezifischen Implementierung.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">Wir bleiben beim selben Problem</h2>
+<p>Auch Spring AI schützt uns nicht vor Fehlern. Wir brauchen weiterhin eine eigene Entscheidung darüber, was wiederholt wird und was nicht.</p>
+<h2 id="was-sich-aendert">Was sich ändert</h2>
+<p>Spring AI bringt eigene Retry- und Exception-Mechanismen mit. Wir müssen sie so einordnen, dass sie zu unserem Host-Loop passen.</p>
+<h2 id="was-gleich-bleibt">Was gleich bleibt</h2>
+<p>Die Grenzen und die Beobachtung bleiben bei uns. Ein Framework darf Retries anbieten, aber nicht unbegrenzt entscheiden.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir prüfen, wo Spring AI eingreift und wo unser eigener Retry-Loop das letzte Wort behält.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">Wie es in Spring AI implementiert ist</h2>
 <p>Spring AI wirft bei HTTP-Fehlern <code>RuntimeException</code> (oder <code>NonTransientAiException</code> für nicht-retrybare Fehler). Retry-Logik ist nicht eingebaut – man implementiert sie wie im Hauptpfad (Kap. 09) um den <code>chatModel.call()</code>-Aufruf. Error-as-Observation bleibt identisch.</p>
 <h2 id="implementierung">Implementierung</h2>

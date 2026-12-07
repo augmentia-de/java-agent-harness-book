@@ -176,17 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-01-prompt-context-engineering">Kapitel 01 – Prompt &amp; Context Engineering</h1>
-<h2 id="lernziele">Lernziele</h2>
-<p>Nach diesem Kapitel kannst du:</p>
-<ul>
-<li>Nachrichtenrollen und ihre Vertrauensgrenzen erklären.</li>
-<li>Anweisungen als überprüfbare Verträge formulieren (Ziel, Eingaben, Randbedingungen, Akzeptanzkriterien).</li>
-<li>Kontext systematisch verwalten und budgetieren.</li>
-<li>Context Compaction als abgeleitete Ansicht statt als Wahrheitsquelle einordnen.</li>
-<li>Projektanweisungen (z. B. <code>AGENTS.md</code>) als Kontextquelle mit Vorrangregeln verstehen.</li>
-<li>Prompt Injection als strukturelles Problem erkennen und Defense-in-Depth anwenden.</li>
-</ul>
-<p>Dieses Kapitel baut auf Kapitel 00 auf: Dort ging es darum, <em>wie</em> ein Modell aus Tokens eine Verteilung berechnet. Hier geht es darum, <em>welche</em> Tokens ein Agent überhaupt sieht – und in welcher Form.</p>
+<h2 id="worum-es-geht">Worum es geht</h2>
+<p>Ein Modell sieht nur Tokens – keine Absichten, keine Rollen und keine versteckten Regeln. In diesem Kapitel klären wir, welche Tokens ein Agent überhaupt sieht und in welcher Form sie ankommen.</p>
+<h2 id="warum-wir-das-brauchen">Warum wir das brauchen</h2>
+<p>Ein Agent ohne sauberen Kontext ist wie ein Kollege ohne Auftrag: fleißig, aber leicht auf dem falschen Weg. Deshalb brauchen wir Rollen, überprüfbare Anweisungen, ein Kontextbudget und einen klaren Umgang mit Prompt Injection.</p>
+<h2 id="was-du-danach-mitnimmst">Was du danach mitnimmst</h2>
+<p>Du kannst Anweisungen als Verträge formulieren, Kontext systematisch verwalten und Projektregeln wie <code>AGENTS.md</code> als eigene Vertrauensquelle behandeln.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir beginnen mit den Nachrichtenrollen – und mit der Frage, wem ein Agent in welcher Zeile eigentlich vertraut.</p>
 <h2 id="1-nachrichtenrollen-und-vertrauensgrenzen">1. Nachrichtenrollen und Vertrauensgrenzen</h2>
 <p>Chat-APIs akzeptieren Nachrichten mit Rollen. Die konkrete Rollenmenge ist providerabhängig; typisch sind:</p>
 <table>

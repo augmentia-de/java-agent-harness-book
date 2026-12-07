@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-14a-mcp-subagenten-langchain4j">Chapter 14A – MCP &amp; Subagents (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>MCP integration via LangChain4j's McpToolProvider.</li>
-<li>Sub-agents with LangChain4j model.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>MCP and subagents remain the same ideas. LangChain4j can make the MCP client and tool wiring easier.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>MCP integration runs through <code>McpToolProvider</code>; subagents use the LangChain4j model. The allowlist and separate context remain host-side.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>Trust tiers and permissions are still decided by us. The library provides capabilities, not permission.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We look at how much MCP protocol the library takes over and what remains with us.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>LangChain4j offers <code>McpToolProvider</code> (Transport: Stdio, HTTP, WebSocket), the MCP tools as <code>ToolProvider</code> integrates. Instead of your own JSON-RPC client, you use the library. Trust tiers are not built in - they are implemented as wrappers. Use sub-agents <code>AiServices</code> or manual loop with LangChain4j model.</p>
 <h2 id="implementierung">Implementation</h2>

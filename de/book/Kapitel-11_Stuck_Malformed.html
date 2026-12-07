@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-11-stuck-detection-malformed-handling">Kapitel 11 – Stuck Detection &amp; Malformed-Handling</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Endlosschleifen durch wiederholte identische Tool-Calls erkennen (Hard Stop).</li>
-<li>Zu viele fehlerhafte Antworten abbrechen.</li>
-<li>Verstehen, wie Stuck Detection und Limits zusammenspielen.</li>
-<li>Verstehen, warum ein Agent manchmal „hängt" und wie man das erkennt.</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Der Agent hat jetzt Grenzen. Aber manchmal läuft er nicht zu lange, sondern im Kreis: Er ruft dasselbe Tool immer wieder auf oder produziert leere Antworten.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Uns fehlt ein Frühwarnsystem für Wiederholungen und für fehlerhafte Modellausgaben. Ein harter Turn-Limit allein merkt zu spät, dass etwas nicht stimmt.</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir erkennen identische Tool-Signaturen, zählen fehlerhafte Antworten und greifen ein, bevor der Agent sinnlos weiterläuft. Stuck Detection und Limits ergänzen sich dabei.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der Frage an, wie ein Agent überhaupt „hängen“ kann – und warum das oft wie Fortschritt aussieht.</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="warum-hangt-ein-agent">Warum hängt ein Agent?</h3>
 <p>Ein Agent kann in eine Endlosschleife geraten, wenn:</p>

@@ -176,13 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-05-ui-chatfenster-links-property-panel-rechts">Kapitel 05 – UI: Chatfenster (links) + Property Panel (rechts)</h1>
-<h2 id="lernziele">Lernziele</h2>
-<ul>
-<li>Ein Web-UI mit zwei Panels aufbauen: links ein Chatfenster für System-Use, rechts ein Property Panel für Konfiguration und Zustand.</li>
-<li>REST-Endpoints (<code>/api/properties</code>, <code>/api/chat</code>) bereitstellen.</li>
-<li>Das UI so gestalten, dass es in jeder weiteren Phase erweitert werden kann.</li>
-<li>Verstehen, wie ein Browser mit einem Java-Backend über HTTP kommuniziert.</li>
-</ul>
+<h2 id="wo-wir-stehen">Wo wir stehen</h2>
+<p>Der Agent kann inzwischen mit einem Modell sprechen. Aber wir können ihm nur über die Konsole zusehen – und das wird spätestens dann unpraktisch, wenn wir Tool-Aufrufe, Kosten und Fehler im Blick behalten wollen.</p>
+<h2 id="was-jetzt-fehlt">Was jetzt fehlt</h2>
+<p>Uns fehlt eine Oberfläche, die den Agenten bedienbar macht: ein Ort für Nachrichten, ein Ort für Zustand und später ein Ort für Freigaben. Ohne diese Sichtbarkeit wird jeder nächste Schritt zum Blindflug.</p>
+<h2 id="was-wir-bauen">Was wir bauen</h2>
+<p>Wir bauen eine kleine Web-UI mit zwei Panels: links der Chat, rechts die Eigenschaften und der Zustand. Dazu kommen die ersten REST-Endpunkte <code>/api/properties</code> und <code>/api/chat</code>.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit der Frage an, wie Browser und Java-Backend miteinander sprechen – und warum ein sauberer Zustand im UI mehr ist als Kosmetik.</p>
 <h2 id="theorie">Theorie</h2>
 <h3 id="was-ist-ein-web-ui-und-warum-braucht-ein-agent-eines">Was ist ein Web-UI und warum braucht ein Agent eines?</h3>
 <p>Ein Coding-Agent ist ein Kommandozeilen-Tool? Nicht unbedingt. Ein <strong>Web-UI</strong> macht den Agenten für Menschen nutzbar, die nicht in der Shell leben. Aber mehr noch: Ein UI ist ein <strong>Beobachtungswerkzeug</strong>. Es zeigt, was der Agent tut, welche Tools er aufruft, wie viel er kostet und wo er hängt.</p>

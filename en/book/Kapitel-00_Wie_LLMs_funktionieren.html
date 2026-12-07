@@ -176,17 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-00-wie-llms-funktionieren">Chapter 00 – How LLMs Work</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<p>After this chapter you can:</p>
-<ul>
-<li>Clearly distinguish between training and inference and explain why a long conversation is not training.</li>
-<li>Tokenization as a separate size of characters, words and bytes.</li>
-<li>Budget the context window as a scarce work resource (system, tools, history, retrieval, output).</li>
-<li>Arrange prefill and decode as well as the KV cache.</li>
-<li>Evaluate reasoning, quantization and the “local or cloud” decision.</li>
-<li>Explain why token probabilities are not truth probabilities.</li>
-</ul>
-<p>This chapter lays the foundation. All later chapters – from the first model call to the agent loop – are based on these concepts.</p>
+<h2 id="worum-es-geht">What this is about</h2>
+<p>Before we build the first agent, we need to understand what a language model actually does. Not as a magic box, but as a function that turns tokens into a probability distribution.</p>
+<h2 id="warum-wir-das-brauchen">Why we need this</h2>
+<p>Every later decision depends on these basics: why a long conversation is not training, why a generous system prompt costs money, and why a high token probability is not proof of a true statement.</p>
+<h2 id="was-du-danach-mitnimmst">What you take away</h2>
+<p>You can separate training from inference, treat tokenization and the context window as scarce resources, and use the key terms from prefill to quantization with confidence.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the one function everything else follows from: predicting the next token.</p>
 <h2 id="1-sprachmodelle-training-inferenz-und-wahrscheinlichkeiten">1. Language models: training, inference and probabilities</h2>
 <p>A language model is one <strong>parameterized function</strong>, which calculates a probability distribution over possible next tokens from a token sequence. A decoder transformer processes token embeddings, position information, masked self-attention and feedforward blocks. Attention calculated <code>softmax(QKᵀ/√d)·V</code>; the causal mask prevents the view of future positions.</p>
 <p><strong>Training vs. Inference.</strong> During training, the model parameters (weights) are changed using gradients. During inference, the weights remain unchanged - this is also a long conversation <strong>none</strong> Training. The model does not adapt; it only processes the conversation as context (tokens). When a model changes its behavior through examples in the prompt, this is called <strong>In-context learning</strong>. This behavior is temporary and depends entirely on the context provided.</p>

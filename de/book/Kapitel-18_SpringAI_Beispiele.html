@@ -176,8 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-18-spring-ai-beispiele">Kapitel 18 – Spring AI Beispiele</h1>
-<h2 id="inhalt">Inhalt</h2>
-<p>Ausgewählte Spring-AI-Beispiele, die zeigen, wie Spring AI dieselben Aufgaben eleganter löst als die Eigenimplementierung: Fluent ChatClient, Advisor-Chain, RAG, MCP-Autoconfiguration, Tool-Calling und Persistenz.</p>
+<h2 id="was-wir-hier-tun">Was wir hier tun</h2>
+<p>Nach dem eigenen Harness schauen wir uns an, wie Spring AI dieselben Aufgaben angeht. Die Beispiele sind keine Konkurrenz zum Hauptpfad, sondern ein Vergleich der Abstraktionen.</p>
+<h2 id="warum-diese-beispiele">Warum diese Beispiele?</h2>
+<p>Spring AI zeigt, wie viel Host-Code ein Framework übernehmen kann: ChatClient, Advisor, RAG, MCP und Tool-Calling. Wir prüfen, wo das hilft und wo unsere eigenen Grenzen wichtiger bleiben.</p>
+<h2 id="was-du-mitnimmst">Was du mitnimmst</h2>
+<p>Du kannst einschätzen, wann sich der Spring-Stack lohnt und welche Entscheidungen du trotzdem selbst treffen musst.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir beginnen mit dem Fluent ChatClient und arbeiten uns zu den größeren Bausteinen vor.</p>
 <h2 id="1-chatclient-fluent-api">1. ChatClient (Fluent API)</h2>
 <div class="highlight"><pre><span></span><code><span class="nd">@Bean</span>
 <span class="kd">public</span><span class="w"> </span><span class="n">ChatClient</span><span class="w"> </span><span class="nf">chatClient</span><span class="p">(</span><span class="n">ChatModel</span><span class="w"> </span><span class="n">chatModel</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>

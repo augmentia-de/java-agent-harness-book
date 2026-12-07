@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-12-permission-gate">Chapter 12 – Permission Gate</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Check tool calls before execution: PLAN (read only), DEFAULT (read allowed, write ask), YOLO (everything allowed).</li>
-<li>Integrate the permission gate into the agent loop.</li>
-<li>Understanding why security is an external invariant.</li>
-</ul>
+<h2 id="wo-wir-stehen">Where we are</h2>
+<p>The agent can now call tools. The model still decides whether a write access to a file happens – fine for a demo, too much trust for real files.</p>
+<h2 id="was-jetzt-fehlt">What is missing now</h2>
+<p>We need an authority between model and tool that checks every action before it runs. The model does not decide about its own rights – the host does.</p>
+<h2 id="was-wir-bauen">What we are building</h2>
+<p>We build a permission gate with PLAN, DEFAULT and YOLO, plus an approval dialog for web mode that is bound to the concrete arguments.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with why security must not live in the prompt.</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="sicherheit-als-externe-invariante">Security as an external invariant</h3>
 <p>The model cannot make a reliable security decision about its own rights. An attacker does not need to speak directly to the model if he can manipulate content read by the agent (Prompt Injection, Chapter 01). Authorization is therefore one <strong>external invariant</strong>: It is checked by the host, regardless of what the model “wants”.</p>

@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-08a-kontext-discovery-langchain4j">Chapter 08A – Context Discovery (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Context Discovery (AGENTS.md, Project Context) – identical to the main path.</li>
-<li>Not a theory; no library-specific differences.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Context discovery lives in the host. For the LangChain4j variant almost nothing changes – and that is exactly the interesting insight.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Only the model adapter underneath is different. The search for <code>AGENTS.md</code> and the order of the rules remain identical to the main path.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>The system prompt receives the same project context. The library must not replace the context; it receives it from our host.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We briefly check where discovery is wired into the LangChain4j path.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>Context discovery is host-agnostic and identical to the main path (Chapter 08). LangChain4j does not provide its own contextual discovery; the system prompt is assembled manually.</p>
 <h2 id="implementierung">Implementation</h2>

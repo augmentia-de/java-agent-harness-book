@@ -176,8 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-17-langchain4j-beispiele">Kapitel 17 – LangChain4j Beispiele</h1>
-<h2 id="inhalt">Inhalt</h2>
-<p>Ausgewählte LangChain4j-Beispiele, die zeigen, wie LangChain4j dieselben Aufgaben eleganter löst als die Eigenimplementierung: deklarative Agenten, Agentic Workflows, Guardrails, MCP-Integration und Memory-Strategien.</p>
+<h2 id="was-wir-hier-tun">Was wir hier tun</h2>
+<p>Wir haben den Agenten in den letzten Kapiteln selbst gebaut. Jetzt schauen wir, wie LangChain4j dieselben Aufgaben löst – nicht als Ersatz für das Verständnis, sondern als zweite Perspektive.</p>
+<h2 id="warum-diese-beispiele">Warum diese Beispiele?</h2>
+<p>Die Beispiele zeigen, wo die Bibliothek Arbeit abnimmt: deklarative Agenten, Agentic Workflows, Guardrails, MCP und Memory. Wir behalten dabei im Blick, was wir selbst kontrollieren müssen.</p>
+<h2 id="was-du-mitnimmst">Was du mitnimmst</h2>
+<p>Du siehst, welche Abstraktionen dir Zeit sparen und an welchen Stellen sie die Kontrolle über Rechte, Grenzen oder Kontext verändern.</p>
+<h2 id="los-gehts">Los geht's</h2>
+<p>Wir fangen mit AiServices an – dem kürzesten Weg von einer Java-Schnittstelle zu einem Agenten.</p>
 <h2 id="1-aiservices-deklarativer-agent">1. AiServices (Deklarativer Agent)</h2>
 <div class="highlight"><pre><span></span><code><span class="kd">interface</span> <span class="nc">Assistant</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">userMessage</span><span class="p">);</span>

@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-11a-stuck-detection-malformed-handling-langchain4j">Chapter 11A – Stuck Detection &amp; Malformed Handling (LangChain4j)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Stuck detection and malformed handling.</li>
-<li>Not a theory; no library-specific differences.</li>
-</ul>
+<h2 id="wir-bleiben-beim-selben-problem">We stay with the same problem</h2>
+<p>Stuck detection is an observation made by the host. The LangChain4j variant changes nothing about the signatures or the limits.</p>
+<h2 id="was-sich-aendert">What changes</h2>
+<p>Only the tool calls come from a different model adapter. Detection remains in our loop.</p>
+<h2 id="was-gleich-bleibt">What stays the same</h2>
+<p>We still check name, arguments and result. The library must not take away our thinking about repetition.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We check whether the LangChain4j variant produces the same signatures as the main path.</p>
 <h2 id="wie-es-in-langchain4j-implementiert-ist">How it is implemented in LangChain4j</h2>
 <p>Stuck detection is host-agnostic and identical to the main path (Chapter 11). LangChain4j may throw malformed responses <code>RuntimeException</code> (JSON parsing errors), which are treated as an observation as in the main path.</p>
 <h2 id="implementierung">Implementation</h2>

@@ -176,12 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-15-abschluss-hartung">Chapter 15 – Graduation &amp; Hardening</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Integrate all chapters and make the system operational.</li>
-<li>Create final artifacts: ADR, Threat Model, Evaluation.</li>
-<li>Finalize test coverage (JaCoCo ≥80%) and web UI.</li>
-</ul>
+<h2 id="was-haben-wir-gebaut">What have we built?</h2>
+<p>A model call has become an agent: with tools, a loop, limits, approvals, history, UI and audit events. Now comes the part that is often missing: turning it into a system that can be operated.</p>
+<h2 id="was-fehlt-zum-betrieb">What is still missing for operation?</h2>
+<p>We need decisions that are not buried in code: ADRs, a threat model and an evaluation. Add test coverage, logging and a final look at the UI.</p>
+<h2 id="was-wir-jetzt-abschliessen">What we finish now</h2>
+<p>We integrate all chapters, enforce the coverage gate and document what the system can do – and where its limits are.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We do not start with new code, but with the question: what would another developer need to know before trusting this agent?</p>
 <h2 id="theorie">Theory</h2>
 <h3 id="sicherheit-und-governance">Security and governance</h3>
 <p>A <strong>Threat model</strong> starts with assets, actors and trust boundaries:</p>

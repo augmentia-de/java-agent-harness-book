@@ -176,17 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-02-agentenarchitektur">Chapter 02 – Agent Architecture</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<p>After this chapter you can:</p>
-<ul>
-<li>describe an agent as an explicit state machine.</li>
-<li>Model the model's decision as a discriminated union (FinalResponse / ToolRequest / Clarification).</li>
-<li>Cleanly separate the roles of model and host.</li>
-<li>classify a verifier as an independent testing authority.</li>
-<li>Evaluate delegation and multi-agent coordination.</li>
-<li>Design termination conditions that prevent costs, infinite loops, and multiple side effects.</li>
-</ul>
-<p>This chapter builds on Chapter 00 (Model Behavior) and Chapter 01 (Context and Instructions). It describes the architecture that is implemented in Chapter 07 (Agent Loop).</p>
+<h2 id="worum-es-geht">What this is about</h2>
+<p>What is an agent if you draw it as a system rather than a prompt? In this chapter we describe it as a state machine with clear transitions, decisions and stopping conditions.</p>
+<h2 id="warum-wir-das-brauchen">Why we need this</h2>
+<p>Without that picture, the agent loop later becomes a collection of special cases. We need an architecture in which model and host have separate roles and a verifier outside the model can check the result.</p>
+<h2 id="was-du-danach-mitnimmst">What you take away</h2>
+<p>You can model the model's decision as <code>FinalResponse</code>, <code>ToolRequest</code> or <code>Clarification</code> and explain when an agent may delegate – and when it must stop.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the state machine: what happens between a user request and a finished answer?</p>
 <h2 id="1-der-agent-als-zustandsautomat">1. The agent as a state machine</h2>
 <p>An agent is not a "chat with tools", but a <strong>repeated, explicit transition</strong> between states. A robust model:</p>
 <div class="mermaid">

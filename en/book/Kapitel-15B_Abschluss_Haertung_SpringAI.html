@@ -176,11 +176,14 @@ CSS
 </div>
 <div class="content">
 <h1 id="kapitel-15b-abschluss-hartung-spring-ai">Chapter 15B – Graduation &amp; Hardening (Spring AI)</h1>
-<h2 id="lernziele">Learning objectives</h2>
-<ul>
-<li>Integration of all chapters with Spring AI.</li>
-<li>Completion artifacts (ADR, Threat Model, Evaluation) as in the main path.</li>
-</ul>
+<h2 id="was-haben-wir-gebaut">What have we built?</h2>
+<p>The Spring AI variant is also a complete agent now. The focus is no longer on individual building blocks, but on how they work together.</p>
+<h2 id="was-fehlt-zum-betrieb">What is still missing for operation?</h2>
+<p>We need the same completion artifacts as the main path: architecture decisions, a threat model, an evaluation and solid tests.</p>
+<h2 id="was-wir-jetzt-abschliessen">What we finish now</h2>
+<p>We integrate all chapters, check coverage and document what the Spring host takes over – and what stays with us.</p>
+<h2 id="los-gehts">Let's get started</h2>
+<p>We begin with the overall picture and then check whether the variant is ready to operate.</p>
 <h2 id="wie-es-in-spring-ai-implementiert-ist">How it is implemented in Spring AI</h2>
 <p>The final artifacts (ADR, Threat Model, Evaluation, README, IntegrationTest, JaCoCo) are identical to the main path (Chapter 15). Spring AI specific: The dependencies in the POM include Spring Boot + Spring AI Starter. The test coverage refers to the Spring AI wrappers.</p>
 <h2 id="implementierung">Implementation</h2>
